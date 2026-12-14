@@ -1,0 +1,10 @@
+* text=auto eol=lf
+# The workbench checks hashes before fitting. Preserve original bytes.
+*.gr -text
+*.stru -text
+*.xy -text
+*.cif -text
+*.edf binary
+*.png binary
+pdfapp/catalog*/manifest.json -text
+example_cache/m3-sequence/models/references.json -text

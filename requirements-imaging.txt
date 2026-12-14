@@ -1,0 +1,9 @@
+# Separate Python 3.12 environment for detector processing.
+numpy==2.5.5
+scipy==1.18.1
+scikit-image==0.26.0
+pyFAI==2026.9.0
+fabio==2026.6.0
+h5py==3.16.0
+hdf5plugin==7.1.0
+Pillow==13.0.0

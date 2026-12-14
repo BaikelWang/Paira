@@ -1,0 +1,27 @@
+# Workbench jobs, uploads and isolated runtimes
+.runtime/
+.venv*/
+venv/
+var/
+evidence/
+__pycache__/
+*.py[cod]
+*.db
+*.sqlite*
+*.log
+.pytest_cache/
+.ruff_cache/
+.env
+.env.*
+.idea/
+.vscode/
+.DS_Store
+*.egg-info/
+build/
+dist/
+# Optional user-installed research data
+demo_inputs/S*.gr
+webpdf/cases/*/original/
+example_cache/WebPDF*.xy
+example_cache/SnO2_2MoO3_dofr.xye
+example_cache/m3-sequence/ni-control/

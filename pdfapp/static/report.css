@@ -1,0 +1,60 @@
+.analysis-report {
+  margin: 0 0 13px;
+  padding: 15px 19px;
+  border: 1px solid #ddd6c8;
+  border-radius: 10px;
+  background: #fcfaf5;
+}
+.analysis-report-head { display: flex; align-items: center; justify-content: space-between; gap: 10px 18px; flex-wrap: wrap; }
+.analysis-report-head h2 { margin: 0 0 4px; font-size: 1.13rem; color: #34332a; }
+.analysis-report-overview { margin: 0; font-size: .88rem; color: #494639; }
+.analysis-report-head button { margin: 0; }
+.analysis-report > details { margin-top: 10px; padding-top: 8px; border-top: 1px solid #ddd6c8; }
+.analysis-report > details > summary { color: #494639; font-size: .87rem; font-weight: 650; cursor: pointer; }
+.analysis-report-status { margin: 7px 0 0; color: #494639; font-size: .84rem; }
+.analysis-report-status:empty { display: none; }
+.analysis-report-content { margin-top: 12px; border: 1px solid #ddd6c8; border-radius: 8px; padding: clamp(12px,2vw,23px); background: #f6f2e9; }
+.pdf-report-export { margin: 0; padding: clamp(14px,3vw,36px); background: #f6f2e9; }
+.pdf-report-export .pdf-report { box-sizing: border-box; max-width: 1120px; margin: 0 auto; padding: clamp(16px,3vw,38px); background: #fcfaf5; border: 1px solid #ddd6c8; border-radius: 12px; }
+.pdf-report { color: #34332a; font-family: system-ui, "Microsoft YaHei", sans-serif; font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; }
+.pdf-report h1 { margin: 0 0 13px; font-size: clamp(22px,3vw,31px); line-height: 1.24; letter-spacing: .005em; }
+.pdf-report h2 { margin: 0 0 9px; font-size: 21px; line-height: 1.3; }
+.pdf-report h3 { margin: 0 0 6px; font-size: 15px; line-height: 1.45; }
+.pdf-report p { margin: 0 0 6px; }
+.pdf-report ul { margin: 0; padding-left: 1.35em; }
+.pdf-report li + li { margin-top: 4px; }
+.pdf-report-heading { padding: 0 0 13px; border-bottom: 2px solid #80642c; }
+.pdf-report > section { margin-top: 22px; }
+.pdf-report-stage { border-top: 1px solid #ddd6c8; padding-top: 16px; }
+.pdf-report-stage > section { margin-top: 14px; }
+.pdf-report-facts { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,250px),1fr)); gap: 7px 18px; margin: 0; }
+.pdf-report-facts div { display: grid; grid-template-columns: minmax(106px, .85fr) minmax(0,1.15fr); align-items: baseline; gap: 8px; padding: 3px 0; border-bottom: 1px solid #ddd6c8; }
+.pdf-report dt { color: #494639; font-size: .91em; }
+.pdf-report dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pdf-report-figures { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,468px),1fr)); gap: 10px; margin-top: 12px; }
+.pdf-report figure { margin: 0; border: 1px solid #ddd6c8; border-radius: 8px; background: #fcfaf5; overflow: hidden; }
+.pdf-report figure img { display: block; width: 100%; height: auto; max-height: 560px; object-fit: contain; }
+.pdf-report figcaption { border-top: 1px solid #ddd6c8; padding: 8px 10px; }
+.pdf-report figcaption strong, .pdf-report figcaption span { display: block; }
+.pdf-report figcaption span { margin-top: 2px; font-size: .88em; color: #494639; }
+.pdf-report-table { overflow-x: auto; }
+.pdf-report table { width: 100%; text-align: left; border-collapse: collapse; font-size: .9em; }
+.pdf-report th, .pdf-report td { padding: 5px 8px; border-bottom: 1px solid #ddd6c8; vertical-align: top; }
+.pdf-report th { background: #f6f2e9; font-weight: 650; }
+.pdf-report tbody tr:nth-child(even) { background: #f6f2e9; }
+@media (max-width: 560px) {
+  .analysis-report { padding: 12px; }
+  .analysis-report-head button { max-width: 100%; }
+  .pdf-report table { min-width: 390px; }
+}
+@media print {
+  @page { size: A4; margin: 13mm; }
+  .pdf-report-export { padding: 0; background: #fcfaf5; }
+  .pdf-report-export .pdf-report { border: 0; padding: 0; border-radius: 0; }
+  .pdf-report { font-size: 10.5pt; }
+  .pdf-report h2, .pdf-report h3 { break-after: avoid; }
+  .pdf-report figure, .pdf-report tr { break-inside: avoid; }
+  .pdf-report-figures { display: block; }
+  .pdf-report figure + figure { margin-top: 7mm; }
+  .pdf-report th { background: #f6f2e9; print-color-adjust: exact; }
+}

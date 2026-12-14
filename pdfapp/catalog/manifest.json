@@ -1,0 +1,2035 @@
+{
+  "schema": 1,
+  "version": "0.5.1-public-20261210",
+  "entries": [
+    {
+      "id": "ca2s_alpha",
+      "family": "ca2s_alpha",
+      "name": "三方 α-Ca₂SiO₄",
+      "formula": "Ca2SiO4",
+      "spacegroup": "P -3 m 1",
+      "elements": [
+        "Ca",
+        "O",
+        "Si"
+      ],
+      "source_url": "https://aflow.org/p/DBUP/aflow.cif",
+      "source_kind": "aflow_prototype",
+      "license": "Apache-2.0, AFLOW Prototype Encyclopedia",
+      "license_url": "https://github.com/aflow-org/aflow_prototype_encyclopedia/blob/main/LICENSE",
+      "notes": "",
+      "file": "ca2s_alpha.cif",
+      "sha256": "c3fb6b108775bd95b33bd398e4c61cd9f7c40d4dd344b24e9dd8b9f944feb57f"
+    },
+    {
+      "id": "ca2s_beta",
+      "family": "ca2s_beta",
+      "name": "β-Ca₂SiO₄（斜硅钙石）",
+      "formula": "Ca2SiO4",
+      "spacegroup": "P 21/n",
+      "elements": [
+        "Ca",
+        "O",
+        "Si"
+      ],
+      "source_url": "https://www.nist.gov/system/files/documents/2017/07/25/b02027.pdf#page=45",
+      "source_kind": "published_coordinates",
+      "license": "Published crystallographic facts, independently encoded as a CIF",
+      "license_url": "https://www.nist.gov/nist-research-library/library-faqs",
+      "notes": "Jost、Ziemer 和 Seydel (1977) 结构，使用 NIST 附录 A 中复列的晶胞和 Uiso。",
+      "file": "ca2s_beta.cif",
+      "sha256": "0030f746737bd150a6cd4d1448f85fb7009fe50fe08b8dc1baa4febfc7fff8fe"
+    },
+    {
+      "id": "ca3s_r",
+      "family": "ca3s_r",
+      "name": "三方 R-Ca₃SiO₅",
+      "formula": "Ca3SiO5",
+      "spacegroup": "R 3 m",
+      "elements": [
+        "Ca",
+        "O",
+        "Si"
+      ],
+      "source_url": "https://opus.lib.uts.edu.au/bitstream/10453/20345/2020/02Whole.pdf#page=202",
+      "source_kind": "published_coordinates",
+      "license": "Published crystallographic facts, independently encoded as a CIF",
+      "license_url": "https://opus.lib.uts.edu.au/bitstream/10453/20345/2020/02Whole.pdf",
+      "notes": "Il'inets 等 (1985) 原始高温相模型，数值坐标照 UTS 学位论文附录 A1.4 转录。",
+      "file": "ca3s_r.cif",
+      "sha256": "ab3bd4c2be1726c71a57fa907272e4ea6498b5b6aaecf2bb6723c9e0dd81fd62"
+    },
+    {
+      "id": "ca3s_t1",
+      "family": "ca3s_t1",
+      "name": "三斜 T1-Ca₃SiO₅",
+      "formula": "Ca3SiO5",
+      "spacegroup": "P -1",
+      "elements": [
+        "Ca",
+        "O",
+        "Si"
+      ],
+      "source_url": "https://opus.lib.uts.edu.au/bitstream/10453/20345/2020/02Whole.pdf#page=192",
+      "source_kind": "published_coordinates",
+      "license": "Published crystallographic facts, independently encoded as a CIF",
+      "license_url": "https://opus.lib.uts.edu.au/bitstream/10453/20345/2020/02Whole.pdf",
+      "notes": "Golovastikov、Matveeva、Belov (1975) 晶胞和坐标，由 UTS 学位论文附录 A1.1 转录；每晶胞 162 原子。",
+      "file": "ca3s_t1.cif",
+      "sha256": "594f2368dab7dbcaf7a6c458f5a36e1ab7add5d085b4c0b8e3e71ecfab417b4e"
+    },
+    {
+      "id": "cas_wollastonite",
+      "family": "cas_wollastonite",
+      "name": "硅灰石",
+      "formula": "CaSiO3",
+      "spacegroup": "P -1",
+      "elements": [
+        "Ca",
+        "O",
+        "Si"
+      ],
+      "source_url": "https://aflowlib.duke.edu/p/89U5/aflow.cif",
+      "source_kind": "aflow_prototype",
+      "license": "Apache-2.0, AFLOW Prototype Encyclopedia",
+      "license_url": "https://github.com/aflow-org/aflow_prototype_encyclopedia/blob/main/LICENSE",
+      "notes": "",
+      "file": "cas_wollastonite.cif",
+      "sha256": "e16dc3ef3e75463b98c92069e6d7879cecf0c13b59c81fbe05d3fda40b40c45c"
+    },
+    {
+      "id": "ni_bcc",
+      "family": "ni_bcc",
+      "name": "体心立方 Ni（外延薄膜）",
+      "formula": "Ni",
+      "spacegroup": "I m -3 m",
+      "elements": [
+        "Ni"
+      ],
+      "source_url": "https://doi.org/10.1103/PhysRevLett.94.137210",
+      "source_kind": "published_structure_prototype",
+      "license": "Published crystallographic facts, independently encoded as a CIF",
+      "license_url": "https://doi.org/10.1103/PhysRevLett.94.137210",
+      "notes": "已发表 GaAs(001) 外延纯 Ni 晶胞 a=2.82 Å，采用标准 BCC 位置。粉末模型未模拟薄膜织构，初始 Uiso 为建模起点。",
+      "file": "ni_bcc.cif",
+      "sha256": "0abae2b456e2041de9afdf53619fadb72b2aa16ac3f3ae61578e0b820a9f5ce7"
+    },
+    {
+      "id": "ni_fcc",
+      "family": "ni_fcc",
+      "name": "面心立方 Ni",
+      "formula": "Ni",
+      "spacegroup": "F m -3 m",
+      "elements": [
+        "Ni"
+      ],
+      "source_url": "https://www.crystallography.net/cod/9008476.cif@291735",
+      "source_kind": "cod",
+      "license": "CC0 (COD), preserve original author citation supplied in the CIF",
+      "license_url": "https://www.crystallography.net/cod/documents/topic/privacy/COD-privacy-GDPR.pdf",
+      "notes": "",
+      "download_url": "https://raw.githubusercontent.com/LaurentRDC/crystals/350b729422eb9b29b0bf1b1b339f0b74a1989b0b/crystals/cifs/Ni.cif",
+      "file": "ni_fcc.cif",
+      "sha256": "29fdff70fa7759adbc7e2ab991d8c6c531b85975ef845dc2e6641229e5d88418"
+    },
+    {
+      "id": "ni_hcp",
+      "family": "ni_hcp",
+      "name": "六方密排 Ni（亚稳态）",
+      "formula": "Ni",
+      "spacegroup": "P 63/m m c",
+      "elements": [
+        "Ni"
+      ],
+      "source_url": "https://www.nature.com/articles/s41467-025-67839-6",
+      "source_kind": "published_structure_prototype",
+      "license": "Published crystallographic facts, independently encoded as a CIF",
+      "license_url": "https://www.nature.com/articles/s41467-025-67839-6",
+      "notes": "论文给出亚稳 Ni 的实验证据；起始晶胞使用已发表 Ni-HCP 数值（见 supplementary_sources），原子位置为标准 HCP，初始 Uiso 为建模起点。",
+      "supplementary_sources": [
+        "https://pubs.rsc.org/en/content/articlehtml/2023/tc/d3tc00257h"
+      ],
+      "file": "ni_hcp.cif",
+      "sha256": "f7d2e5802e99534b17354999e3c7056939d3c3ae4642d3e5e64881d9b6a2996c"
+    },
+    {
+      "id": "silica_coesite",
+      "family": "silica_coesite",
+      "name": "柯石英",
+      "formula": "SiO2",
+      "spacegroup": "C 2/c",
+      "elements": [
+        "O",
+        "Si"
+      ],
+      "source_url": "https://www.crystallography.net/cod/9000802.cif@1210",
+      "source_kind": "cod",
+      "license": "CC0 (COD), preserve original author citation supplied in the CIF",
+      "license_url": "https://www.crystallography.net/cod/documents/topic/privacy/COD-privacy-GDPR.pdf",
+      "notes": "",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/oxides/SiO2-Coesite.cif",
+      "file": "silica_coesite.cif",
+      "sha256": "8d43d5737283846c4b78dcd3200779dc433d68200b1439b6d09621815724c89b"
+    },
+    {
+      "id": "silica_cristobalite",
+      "family": "silica_cristobalite",
+      "name": "α-方石英",
+      "formula": "SiO2",
+      "spacegroup": "P 41 21 2 / P 43 21 2",
+      "elements": [
+        "O",
+        "Si"
+      ],
+      "source_url": "https://www.crystallography.net/cod/9001578.cif@1210",
+      "source_kind": "cod",
+      "license": "CC0 (COD), preserve original author citation supplied in the CIF",
+      "license_url": "https://www.crystallography.net/cod/documents/topic/privacy/COD-privacy-GDPR.pdf",
+      "notes": "常规非共振粉末 PDF 中反手对映晶体产生相同成对距离，不作为独立竞争族。",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/oxides/SiO2-Cristobalite.cif",
+      "file": "silica_cristobalite.cif",
+      "sha256": "9f7e654aeb12e8c7e4e2d42ff520eea1ffea60ad85a30799ed6db23c5f931ca2"
+    },
+    {
+      "id": "silica_quartz_a",
+      "family": "silica_quartz_a",
+      "name": "α-石英",
+      "formula": "SiO2",
+      "spacegroup": "P 31 2 1 / P 32 2 1",
+      "elements": [
+        "O",
+        "Si"
+      ],
+      "source_url": "https://www.crystallography.net/cod/5000035.cif@966",
+      "source_kind": "cod_derived",
+      "license": "CC0 (COD), preserve original author citation supplied in the CIF",
+      "license_url": "https://www.crystallography.net/cod/documents/topic/privacy/COD-privacy-GDPR.pdf",
+      "notes": "常规非共振粉末 PDF 中反手对映晶体产生相同成对距离，不作为独立竞争族。 COD 四位小数 0.6667 按 Si Wyckoff 3a 恢复为 2/3，散射类型采用中性 Si、O。",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/oxides/SiO2-Quartz-alpha.cif",
+      "upstream_sha256": "84c235567bce8fd4a4c538969df70fbc758342498509729889011f59f3b717d5",
+      "file": "silica_quartz_a.cif",
+      "sha256": "82eb2540e4de23fa4e378e9ae4a7abba929c3509eee4fbf581c406ace670e8a8",
+      "displacive_group": "quartz-framework"
+    },
+    {
+      "id": "silica_quartz_b",
+      "family": "silica_quartz_b",
+      "name": "β-石英",
+      "formula": "SiO2",
+      "spacegroup": "P 62 2 2 / P 64 2 2",
+      "elements": [
+        "O",
+        "Si"
+      ],
+      "source_url": "https://www.crystallography.net/cod/9005025.cif@1210",
+      "source_kind": "cod",
+      "license": "CC0 (COD), preserve original author citation supplied in the CIF",
+      "license_url": "https://www.crystallography.net/cod/documents/topic/privacy/COD-privacy-GDPR.pdf",
+      "notes": "常规非共振粉末 PDF 中反手对映晶体产生相同成对距离，不作为独立竞争族。",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/oxides/SiO2-Quartz-beta.cif",
+      "file": "silica_quartz_b.cif",
+      "sha256": "7dd75e28cf86b755875585b4b4a22f37d8ed0c1b1e4238b07ae5dd237b97d7b4",
+      "displacive_group": "quartz-framework"
+    },
+    {
+      "id": "silica_stishovite",
+      "family": "silica_stishovite",
+      "name": "斯石英",
+      "formula": "SiO2",
+      "spacegroup": "P 42/m n m",
+      "elements": [
+        "O",
+        "Si"
+      ],
+      "source_url": "https://www.crystallography.net/cod/9012691.cif@1210",
+      "source_kind": "cod",
+      "license": "CC0 (COD), preserve original author citation supplied in the CIF",
+      "license_url": "https://www.crystallography.net/cod/documents/topic/privacy/COD-privacy-GDPR.pdf",
+      "notes": "",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/oxides/SiO2-Stishovite.cif",
+      "file": "silica_stishovite.cif",
+      "sha256": "28f0ed3cab5361d28a114d2582b8ebb9a0be614bee28c9771ba20fdef8e7b3a0"
+    },
+    {
+      "id": "ca2s_gamma",
+      "family": "ca2s_gamma",
+      "file": "ca2s_gamma.cif",
+      "name": "γ-Ca₂SiO₄（钙橄榄石）",
+      "formula": "Ca2SiO4",
+      "spacegroup": "P b n m",
+      "elements": [
+        "Ca",
+        "O",
+        "Si"
+      ],
+      "source_kind": "published_coordinates",
+      "source_url": "https://www.mindat.org/min-9574.html/min-49514.html",
+      "license_url": "https://www.mindat.org/min-9574.html/min-49514.html",
+      "license": "Published crystallographic facts, independently encoded as a CIF",
+      "notes": "Gobechiya、Yamnova、Zadov、Gazeev (2008)，Crystallography Reports 53, 404–408，AMCSD 0012409。",
+      "sha256": "ee6449ae53ef7789a41c63ea26ecedc77a22fdbb034f71b8fac974d3b6e68733"
+    },
+    {
+      "id": "moo3_molybdite",
+      "family": "moo3_molybdite",
+      "file": "moo3_molybdite.cif",
+      "name": "α-MoO₃（钼华）",
+      "formula": "MoO3",
+      "spacegroup": "P b n m",
+      "elements": [
+        "Mo",
+        "O"
+      ],
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9009670.html",
+      "license": "CC0 (COD) with original scientific attribution",
+      "license_url": "https://www.crystallography.net/cod/documents/topic/privacy/COD-privacy-GDPR.pdf",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/oxides/MoO3-Molybdite.cif",
+      "sha256": "87325c852b8a67997abfdbdcee6fd9475b8350578539914983c6b39f5fddf257"
+    },
+    {
+      "id": "sno2_cassiterite",
+      "family": "sno2_cassiterite",
+      "file": "sno2_cassiterite.cif",
+      "name": "SnO₂（锡石）",
+      "formula": "SnO2",
+      "spacegroup": "P 42/m n m",
+      "elements": [
+        "O",
+        "Sn"
+      ],
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9009082.html",
+      "license": "CC0 (COD) with original scientific attribution",
+      "license_url": "https://www.crystallography.net/cod/documents/topic/privacy/COD-privacy-GDPR.pdf",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/oxides/SnO2-Cassiterite.cif",
+      "sha256": "b34a9bbe19815abbf6d84f040d3616ec09c55022fbf3e120b1840262a1899b5c"
+    },
+    {
+      "id": "cod_9008459",
+      "family": "cod_9008459",
+      "file": "cod_9008459.cif",
+      "name": "Ag-Silver",
+      "formula": "Ag",
+      "elements": [
+        "Ag"
+      ],
+      "spacegroup": "F m -3 m",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9008459.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/elements/Ag-Silver.cif",
+      "sha256": "e450de9c7f480a366f814729c50acfc3cdd65491c29d742a2825443b5c9d7351",
+      "upstream_sha256": "e450de9c7f480a366f814729c50acfc3cdd65491c29d742a2825443b5c9d7351",
+      "notes": "Second edition. Interscience Publishers, New York, New York\n Cubic closest packed, ccp, structure"
+    },
+    {
+      "id": "cod_9008460",
+      "family": "cod_9008460",
+      "file": "cod_9008460.cif",
+      "name": "Al-Aluminum",
+      "formula": "Al",
+      "elements": [
+        "Al"
+      ],
+      "spacegroup": "F m -3 m",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9008460.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/elements/Al-Aluminum.cif",
+      "sha256": "8d87ddef9d5774a45562b83e03cbd97ddb18dcfb05c429574b8f1685173e55c6",
+      "upstream_sha256": "8d87ddef9d5774a45562b83e03cbd97ddb18dcfb05c429574b8f1685173e55c6",
+      "notes": "Second edition. Interscience Publishers, New York, New York\n Cubic closest packed, ccp, structure"
+    },
+    {
+      "id": "cod_9008463",
+      "family": "cod_9008463",
+      "file": "cod_9008463.cif",
+      "name": "Au-Gold",
+      "formula": "Au",
+      "elements": [
+        "Au"
+      ],
+      "spacegroup": "F m -3 m",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9008463.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/elements/Au-Gold.cif",
+      "sha256": "604a57e64b8a8d6b83a8e8f127c8fbb91b6f2f05e91e66f5ffc54aa0061f3eb6",
+      "upstream_sha256": "604a57e64b8a8d6b83a8e8f127c8fbb91b6f2f05e91e66f5ffc54aa0061f3eb6",
+      "notes": "Second edition. Interscience Publishers, New York, New York\n Cubic closest packed, ccp, structure"
+    },
+    {
+      "id": "cod_9008564",
+      "family": "cod_9008564",
+      "file": "cod_9008564.cif",
+      "name": "C-Diamond",
+      "formula": "C",
+      "elements": [
+        "C"
+      ],
+      "spacegroup": "F d -3 m :1",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9008564.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/elements/C-Diamond.cif",
+      "sha256": "4e7ff2ff4bc4c92cb2e423d914919225bcbcc7f96ae5acf45923396cb314cede",
+      "upstream_sha256": "4e7ff2ff4bc4c92cb2e423d914919225bcbcc7f96ae5acf45923396cb314cede",
+      "notes": "Second edition. Interscience Publishers, New York, New York"
+    },
+    {
+      "id": "cod_9008569",
+      "family": "cod_9008569",
+      "file": "cod_9008569.cif",
+      "name": "C-Graphite",
+      "formula": "C",
+      "elements": [
+        "C"
+      ],
+      "spacegroup": "P 63 m c",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9008569.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/elements/C-Graphite.cif",
+      "sha256": "30a15f7b2e42bd9cce9dbce66cc50fd742d006a545fedab41f779d05bf9d4e47",
+      "upstream_sha256": "30a15f7b2e42bd9cce9dbce66cc50fd742d006a545fedab41f779d05bf9d4e47",
+      "notes": "Second edition. Interscience Publishers, New York, New York"
+    },
+    {
+      "id": "cod_9008492",
+      "family": "cod_9008492",
+      "file": "cod_9008492.cif",
+      "name": "Co-Cobalt",
+      "formula": "Co",
+      "elements": [
+        "Co"
+      ],
+      "spacegroup": "P 63/m m c",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9008492.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/elements/Co-Cobalt.cif",
+      "sha256": "727ca7dd836f1ff24aa605f73dc896df12cdc7b6650b0321ca3eda7cb8f0e351",
+      "upstream_sha256": "727ca7dd836f1ff24aa605f73dc896df12cdc7b6650b0321ca3eda7cb8f0e351",
+      "notes": "Second edition. Interscience Publishers, New York, New York\n Hexagonal closest packed, hcp, structure"
+    },
+    {
+      "id": "cod_9008531",
+      "family": "cod_9008531",
+      "file": "cod_9008531.cif",
+      "name": "Cr-Chromium",
+      "formula": "Cr",
+      "elements": [
+        "Cr"
+      ],
+      "spacegroup": "I m -3 m",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9008531.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/elements/Cr-Chromium.cif",
+      "sha256": "6c2a78ca7784af16885516657e878b5921100e596ae181503e6f59a81b4b9e4b",
+      "upstream_sha256": "6c2a78ca7784af16885516657e878b5921100e596ae181503e6f59a81b4b9e4b",
+      "notes": "Second edition. Interscience Publishers, New York, New York\n Body centered cubic, bcc, structure"
+    },
+    {
+      "id": "cod_9008468",
+      "family": "cod_9008468",
+      "file": "cod_9008468.cif",
+      "name": "Cu-Copper",
+      "formula": "Cu",
+      "elements": [
+        "Cu"
+      ],
+      "spacegroup": "F m -3 m",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9008468.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/elements/Cu-Copper.cif",
+      "sha256": "5de916da79e934bb7fb728dac9c377b0d09bf669808eff3b3c70dbbc79b65794",
+      "upstream_sha256": "5de916da79e934bb7fb728dac9c377b0d09bf669808eff3b3c70dbbc79b65794",
+      "notes": "Second edition. Interscience Publishers, New York, New York\n Cubic closest packed, ccp, structure"
+    },
+    {
+      "id": "cod_9008536",
+      "family": "cod_9008536",
+      "file": "cod_9008536.cif",
+      "name": "Fe-Iron-alpha",
+      "formula": "Fe",
+      "elements": [
+        "Fe"
+      ],
+      "spacegroup": "I m -3 m",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9008536.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/elements/Fe-Iron-alpha.cif",
+      "sha256": "4fc140ca42101529f8ab34fd54c0a1bdf92ead2b6a6f4a60b799e0d4813bc70e",
+      "upstream_sha256": "4fc140ca42101529f8ab34fd54c0a1bdf92ead2b6a6f4a60b799e0d4813bc70e",
+      "notes": "Second edition. Interscience Publishers, New York, New York\n Sample at T = 298 K\n Body centered cubic, bcc, structure"
+    },
+    {
+      "id": "cod_9008469",
+      "family": "cod_9008469",
+      "file": "cod_9008469.cif",
+      "name": "Fe-Iron-gamma",
+      "formula": "Fe",
+      "elements": [
+        "Fe"
+      ],
+      "spacegroup": "F m -3 m",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9008469.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/elements/Fe-Iron-gamma.cif",
+      "sha256": "537782c4baae57890bc6753e62d3d10df19f44a468472a9040bfd03a26616cbd",
+      "upstream_sha256": "537782c4baae57890bc6753e62d3d10df19f44a468472a9040bfd03a26616cbd",
+      "notes": "Second edition. Interscience Publishers, New York, New York\n Cubic closest packed, ccp, structure"
+    },
+    {
+      "id": "cod_9008567",
+      "family": "cod_9008567",
+      "file": "cod_9008567.cif",
+      "name": "Ge-Germanium",
+      "formula": "Ge",
+      "elements": [
+        "Ge"
+      ],
+      "spacegroup": "F d -3 m :1",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9008567.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/elements/Ge-Germanium.cif",
+      "sha256": "403d971c9aa042d697e9f65a40d1f760de26008a2e4958b9ffdf381d97ad10d4",
+      "upstream_sha256": "403d971c9aa042d697e9f65a40d1f760de26008a2e4958b9ffdf381d97ad10d4",
+      "notes": "Second edition. Interscience Publishers, New York, New York"
+    },
+    {
+      "id": "cod_9008506",
+      "family": "cod_9008506",
+      "file": "cod_9008506.cif",
+      "name": "Mg-Magnesium",
+      "formula": "Mg",
+      "elements": [
+        "Mg"
+      ],
+      "spacegroup": "P 63/m m c",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9008506.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/elements/Mg-Magnesium.cif",
+      "sha256": "21a5fa2615648bbe91e1eaf1d7ababf071ec7d81a3b286ffb65dda1606f92af8",
+      "upstream_sha256": "21a5fa2615648bbe91e1eaf1d7ababf071ec7d81a3b286ffb65dda1606f92af8",
+      "notes": "Second edition. Interscience Publishers, New York, New York\n Hexagonal closest packed, hcp, structure"
+    },
+    {
+      "id": "cod_9008543",
+      "family": "cod_9008543",
+      "file": "cod_9008543.cif",
+      "name": "Mo-Molybdenum",
+      "formula": "Mo",
+      "elements": [
+        "Mo"
+      ],
+      "spacegroup": "I m -3 m",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9008543.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/elements/Mo-Molybdenum.cif",
+      "sha256": "18e97fc2b20aae291f2939f3fe59b97735812b209b327923b1c3dd6a3f694897",
+      "upstream_sha256": "18e97fc2b20aae291f2939f3fe59b97735812b209b327923b1c3dd6a3f694897",
+      "notes": "Second edition. Interscience Publishers, New York, New York\n Body centered cubic, bcc, structure"
+    },
+    {
+      "id": "cod_9008546",
+      "family": "cod_9008546",
+      "file": "cod_9008546.cif",
+      "name": "Nb-Niobium",
+      "formula": "Nb",
+      "elements": [
+        "Nb"
+      ],
+      "spacegroup": "I m -3 m",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9008546.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/elements/Nb-Niobium.cif",
+      "sha256": "939347bf58bc7b00e45d51379510a17152d9a42ba0cf4cce19adbe98a73a228e",
+      "upstream_sha256": "939347bf58bc7b00e45d51379510a17152d9a42ba0cf4cce19adbe98a73a228e",
+      "notes": "Second edition. Interscience Publishers, New York, New York\n Body centered cubic, bcc, structure"
+    },
+    {
+      "id": "cod_9008478",
+      "family": "cod_9008478",
+      "file": "cod_9008478.cif",
+      "name": "Pd-Palladium",
+      "formula": "Pd",
+      "elements": [
+        "Pd"
+      ],
+      "spacegroup": "F m -3 m",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9008478.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/elements/Pd-Palladium.cif",
+      "sha256": "b0fe5953a6ee04c3f027caefa76768403ed20f8d2164dddac9dd14f64432a13d",
+      "upstream_sha256": "b0fe5953a6ee04c3f027caefa76768403ed20f8d2164dddac9dd14f64432a13d",
+      "notes": "Second edition. Interscience Publishers, New York, New York\n Cubic closest packed, ccp, structure"
+    },
+    {
+      "id": "cod_9008480",
+      "family": "cod_9008480",
+      "file": "cod_9008480.cif",
+      "name": "Pt-Platinum",
+      "formula": "Pt",
+      "elements": [
+        "Pt"
+      ],
+      "spacegroup": "F m -3 m",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9008480.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/elements/Pt-Platinum.cif",
+      "sha256": "d653a6798f978f6820e157446084ad95818c5273a20ce5a04459ab6cd7d49960",
+      "upstream_sha256": "d653a6798f978f6820e157446084ad95818c5273a20ce5a04459ab6cd7d49960",
+      "notes": "Second edition. Interscience Publishers, New York, New York\n Cubic closest packed, ccp, structure"
+    },
+    {
+      "id": "cod_9008566",
+      "family": "cod_9008566",
+      "file": "cod_9008566.cif",
+      "name": "Si-Silicon",
+      "formula": "Si",
+      "elements": [
+        "Si"
+      ],
+      "spacegroup": "F d -3 m :1",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9008566.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/elements/Si-Silicon.cif",
+      "sha256": "80342383e4280b951cbdc22b08870524c7ee4de5ab8975e582083dab1ba96d54",
+      "upstream_sha256": "80342383e4280b951cbdc22b08870524c7ee4de5ab8975e582083dab1ba96d54",
+      "notes": "Second edition. Interscience Publishers, New York, New York\n Sample at T = 1573 K"
+    },
+    {
+      "id": "cod_9008568",
+      "family": "cod_9008568",
+      "file": "cod_9008568.cif",
+      "name": "Sn-Tin-alpha",
+      "formula": "Sn",
+      "elements": [
+        "Sn"
+      ],
+      "spacegroup": "F d -3 m :1",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9008568.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/elements/Sn-Tin-alpha.cif",
+      "sha256": "ee4002bfb8e5e667fb661e3c73e99bb3f9c5c28cd8892aa64c468bf0c17781e7",
+      "upstream_sha256": "ee4002bfb8e5e667fb661e3c73e99bb3f9c5c28cd8892aa64c468bf0c17781e7",
+      "notes": "Second edition. Interscience Publishers, New York, New York"
+    },
+    {
+      "id": "cod_9008570",
+      "family": "cod_9008570",
+      "file": "cod_9008570.cif",
+      "name": "Sn-Tin-beta",
+      "formula": "Sn",
+      "elements": [
+        "Sn"
+      ],
+      "spacegroup": "I 41/a m d :1",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9008570.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/elements/Sn-Tin-beta.cif",
+      "sha256": "9c8f4e5c542de425886d2d81751018f097dd9ce9eed2cd791a0759a8f455aa76",
+      "upstream_sha256": "9c8f4e5c542de425886d2d81751018f097dd9ce9eed2cd791a0759a8f455aa76",
+      "notes": "Second edition. Interscience Publishers, New York, New York\n Sample known as white tin"
+    },
+    {
+      "id": "cod_9008517",
+      "family": "cod_9008517",
+      "file": "cod_9008517.cif",
+      "name": "Ti-Titanium-alpha",
+      "formula": "Ti",
+      "elements": [
+        "Ti"
+      ],
+      "spacegroup": "P 63/m m c",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9008517.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/elements/Ti-Titanium-alpha.cif",
+      "sha256": "06a9a6a566daa475b3219a947c7c14cd646f227d7696082bfae01695c741e964",
+      "upstream_sha256": "06a9a6a566daa475b3219a947c7c14cd646f227d7696082bfae01695c741e964",
+      "notes": "Second edition. Interscience Publishers, New York, New York\n Hexagonal closest packed, hcp, structure"
+    },
+    {
+      "id": "cod_9008554",
+      "family": "cod_9008554",
+      "file": "cod_9008554.cif",
+      "name": "Ti-Titanium-beta",
+      "formula": "Ti",
+      "elements": [
+        "Ti"
+      ],
+      "spacegroup": "I m -3 m",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9008554.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/elements/Ti-Titanium-beta.cif",
+      "sha256": "71238aba8e9408ac322e207ad179dde03e7d3905270d41aa443e647df8e6b4a8",
+      "upstream_sha256": "71238aba8e9408ac322e207ad179dde03e7d3905270d41aa443e647df8e6b4a8",
+      "notes": "Second edition. Interscience Publishers, New York, New York\n Sample at T = 1173 K\n Body centered cubic, bcc, structure"
+    },
+    {
+      "id": "cod_9008583",
+      "family": "cod_9008583",
+      "file": "cod_9008583.cif",
+      "name": "W-Tungsten",
+      "formula": "W",
+      "elements": [
+        "W"
+      ],
+      "spacegroup": "P m -3 n",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9008583.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/elements/W-Tungsten.cif",
+      "sha256": "8be998de1865207922f9b1c218ead3fa20caa927795be35ad6a77b6077d0f8fb",
+      "upstream_sha256": "8be998de1865207922f9b1c218ead3fa20caa927795be35ad6a77b6077d0f8fb",
+      "notes": "Second edition. Interscience Publishers, New York, New York\n Sample is formed when certain tungstates are electrolyzed"
+    },
+    {
+      "id": "cod_9008522",
+      "family": "cod_9008522",
+      "file": "cod_9008522.cif",
+      "name": "Zn-Zinc",
+      "formula": "Zn",
+      "elements": [
+        "Zn"
+      ],
+      "spacegroup": "P 63/m m c",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9008522.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/elements/Zn-Zinc.cif",
+      "sha256": "1e80a432051536ff2b9fdcf3576549cfac4f409f1c7b7d2acada7b0f3d97c520",
+      "upstream_sha256": "1e80a432051536ff2b9fdcf3576549cfac4f409f1c7b7d2acada7b0f3d97c520",
+      "notes": "Second edition. Interscience Publishers, New York, New York\n Hexagonal closest packed, hcp, structure"
+    },
+    {
+      "id": "cod_1010914",
+      "family": "cod_1010914",
+      "file": "cod_1010914.cif",
+      "name": "Al2O3-Corundum",
+      "formula": "Al2O3",
+      "elements": [
+        "Al",
+        "O"
+      ],
+      "spacegroup": "R -3 c :R",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/1010914.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/oxides/Al2O3-Corundum.cif",
+      "sha256": "cf05a026ad058fd9c351ac7d5a61509be80d440b7fe920a4b354ee1ce1a0ecd3",
+      "upstream_sha256": "a0012db0d7f4cd6a6a5e0b8d650bd35b207a350401f718473b380ab6ab948531",
+      "notes": "PDFfit2 uses neutral-element X-ray factors; original ionic labels retained upstream. Crystal Structures of Hematite and Corundum"
+    },
+    {
+      "id": "cod_9008605",
+      "family": "cod_9008605",
+      "file": "cod_9008605.cif",
+      "name": "CaO-Lime",
+      "formula": "CaO",
+      "elements": [
+        "Ca",
+        "O"
+      ],
+      "spacegroup": "F m -3 m",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9008605.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/oxides/CaO-Lime.cif",
+      "sha256": "a17cf9fe801175e2e951ee9d49a0ff641defbdce2faeff1b77ce38ad5461ee22",
+      "upstream_sha256": "a17cf9fe801175e2e951ee9d49a0ff641defbdce2faeff1b77ce38ad5461ee22",
+      "notes": "Second edition. Interscience Publishers, New York, New York\n rocksalt structure"
+    },
+    {
+      "id": "cod_9009008",
+      "family": "cod_9009008",
+      "file": "cod_9009008.cif",
+      "name": "CeO2-Cerianite",
+      "formula": "CeO2",
+      "elements": [
+        "Ce",
+        "O"
+      ],
+      "spacegroup": "F m -3 m",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9009008.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/oxides/CeO2-Cerianite.cif",
+      "sha256": "fe3615f290a015d626751a6db1c286e8b05a4df1df5d3a7924deaca68b04312f",
+      "upstream_sha256": "fe3615f290a015d626751a6db1c286e8b05a4df1df5d3a7924deaca68b04312f",
+      "notes": "Second edition. Interscience Publishers, New York, New York\n Fluorite structure"
+    },
+    {
+      "id": "cod_9008618",
+      "family": "cod_9008618",
+      "file": "cod_9008618.cif",
+      "name": "CoO",
+      "formula": "CoO",
+      "elements": [
+        "Co",
+        "O"
+      ],
+      "spacegroup": "F m -3 m",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9008618.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/oxides/CoO.cif",
+      "sha256": "36a1796fa996644ca71f3678481a9983c4f02cec50d5bf1a9b1d9b7e3ffb871f",
+      "upstream_sha256": "36a1796fa996644ca71f3678481a9983c4f02cec50d5bf1a9b1d9b7e3ffb871f",
+      "notes": "Second edition. Interscience Publishers, New York, New York\n rocksalt structure"
+    },
+    {
+      "id": "cod_9008084",
+      "family": "cod_9008084",
+      "file": "cod_9008084.cif",
+      "name": "Cr2O3-Eskolaite",
+      "formula": "Cr2O3",
+      "elements": [
+        "Cr",
+        "O"
+      ],
+      "spacegroup": "R -3 c :H",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9008084.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/oxides/Cr2O3-Eskolaite.cif",
+      "sha256": "e7200641c1be17bd081b003d1c7c32ffd2bb793d06c3643314fd1c5d9a12b322",
+      "upstream_sha256": "e7200641c1be17bd081b003d1c7c32ffd2bb793d06c3643314fd1c5d9a12b322",
+      "notes": "Refinement of the alpha Al2O3, Ti2O3, V2O3 and Cr2O3 structures\n Locality: synthetic"
+    },
+    {
+      "id": "cod_1010941",
+      "family": "cod_1010941",
+      "file": "cod_1010941.cif",
+      "name": "Cu2O-Cuprite",
+      "formula": "Cu2O",
+      "elements": [
+        "Cu",
+        "O"
+      ],
+      "spacegroup": "P n -3 m :1",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/1010941.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/oxides/Cu2O-Cuprite.cif",
+      "sha256": "2e25cdf631d5f9fb986a00bf70e0236a033ebd0d16ef498c10c69109099a5eee",
+      "upstream_sha256": "71b53021ec31b2b039f9bf106630281be2ac5af8dfe6d51a307d9e93622e8e3a",
+      "notes": "PDFfit2 uses neutral-element X-ray factors; original ionic labels retained upstream. Die Kristallstruktur einiger Oxyde I."
+    },
+    {
+      "id": "cod_9008961",
+      "family": "cod_9008961",
+      "file": "cod_9008961.cif",
+      "name": "CuO-Tenorite",
+      "formula": "CuO",
+      "elements": [
+        "Cu",
+        "O"
+      ],
+      "spacegroup": "C 1 2/c 1",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9008961.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/oxides/CuO-Tenorite.cif",
+      "sha256": "62f570c5ffe7c45b378533cc2828b6765c1f91d2d612daf8dcbf225022a158bf",
+      "upstream_sha256": "62f570c5ffe7c45b378533cc2828b6765c1f91d2d612daf8dcbf225022a158bf",
+      "notes": "Second edition. Interscience Publishers, New York, New York"
+    },
+    {
+      "id": "cod_1011240",
+      "family": "cod_1011240",
+      "file": "cod_1011240.cif",
+      "name": "Fe2O3-Hematite",
+      "formula": "Fe2O3",
+      "elements": [
+        "Fe",
+        "O"
+      ],
+      "spacegroup": "R -3 c :R",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/1011240.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/oxides/Fe2O3-Hematite.cif",
+      "sha256": "c9b48f98bc5b716e16ea5861db8caa9dd8d474ddc5749a5cfc642ec8794c86fd",
+      "upstream_sha256": "8e2f0027d404ef0de0d7ac3ca0f590bff3ddb51dc84f6aac966ed721cd4bbd53",
+      "notes": "PDFfit2 uses neutral-element X-ray factors; original ionic labels retained upstream. The Structure of Hematite"
+    },
+    {
+      "id": "cod_9007644",
+      "family": "cod_9007644",
+      "file": "cod_9007644.cif",
+      "name": "Fe3O4-Magnetite",
+      "formula": "Fe3O4",
+      "elements": [
+        "Fe",
+        "O"
+      ],
+      "spacegroup": "F d -3 m :2",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9007644.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/oxides/Fe3O4-Magnetite.cif",
+      "sha256": "88ed3290276de2be15c1c72eb30d0f398425216c0a1d774e440d4a1806d9d54d",
+      "upstream_sha256": "fc03fafd73fc1f692c2d00c6525270894e1dcbe7c182b7ba47512442b6b26bde",
+      "notes": "The structure of magnetite"
+    },
+    {
+      "id": "cod_9008636",
+      "family": "cod_9008636",
+      "file": "cod_9008636.cif",
+      "name": "FeO-Wustite",
+      "formula": "FeO",
+      "elements": [
+        "Fe",
+        "O"
+      ],
+      "spacegroup": "F m -3 m",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9008636.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/oxides/FeO-Wustite.cif",
+      "sha256": "b56be779a38605c6366d03a964383147597f5a10612c910148e02426c3f77f21",
+      "upstream_sha256": "b56be779a38605c6366d03a964383147597f5a10612c910148e02426c3f77f21",
+      "notes": "Second edition. Interscience Publishers, New York, New York\n rocksalt structure"
+    },
+    {
+      "id": "cod_9008671",
+      "family": "cod_9008671",
+      "file": "cod_9008671.cif",
+      "name": "MgO-Periclase",
+      "formula": "MgO",
+      "elements": [
+        "Mg",
+        "O"
+      ],
+      "spacegroup": "F m -3 m",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9008671.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/oxides/MgO-Periclase.cif",
+      "sha256": "6a2ae4309a7900d840b9bd4aec68aaff4e85f4e3e1855ae786a6c8efc4eeaa25",
+      "upstream_sha256": "6a2ae4309a7900d840b9bd4aec68aaff4e85f4e3e1855ae786a6c8efc4eeaa25",
+      "notes": "Second edition. Interscience Publishers, New York, New York\n rocksalt structure"
+    },
+    {
+      "id": "cod_9008674",
+      "family": "cod_9008674",
+      "file": "cod_9008674.cif",
+      "name": "MnO-Manganosite",
+      "formula": "MnO",
+      "elements": [
+        "Mn",
+        "O"
+      ],
+      "spacegroup": "F m -3 m",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9008674.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/oxides/MnO-Manganosite.cif",
+      "sha256": "33bc4aa20404291eaa87f2022102521c152f5f8c9914d82b6d81b389ec4d725d",
+      "upstream_sha256": "33bc4aa20404291eaa87f2022102521c152f5f8c9914d82b6d81b389ec4d725d",
+      "notes": "Second edition. Interscience Publishers, New York, New York\n rocksalt structure"
+    },
+    {
+      "id": "cod_9009081",
+      "family": "cod_9009081",
+      "file": "cod_9009081.cif",
+      "name": "MnO2-Pyrolusite",
+      "formula": "MnO2",
+      "elements": [
+        "Mn",
+        "O"
+      ],
+      "spacegroup": "P 42/m n m",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9009081.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/oxides/MnO2-Pyrolusite.cif",
+      "sha256": "8ea85577263aea326f702251390230772641b7303ae3e8aa2267fa750e1f4921",
+      "upstream_sha256": "8ea85577263aea326f702251390230772641b7303ae3e8aa2267fa750e1f4921",
+      "notes": "Second edition. Interscience Publishers, New York, New York\n Note: beta phase of MnO2, rutile structure"
+    },
+    {
+      "id": "cod_9009090",
+      "family": "cod_9009090",
+      "file": "cod_9009090.cif",
+      "name": "MoO2-Tugarinovite",
+      "formula": "MoO2",
+      "elements": [
+        "Mo",
+        "O"
+      ],
+      "spacegroup": "P 1 21/c 1",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9009090.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/oxides/MoO2-Tugarinovite.cif",
+      "sha256": "97a26e4d1ebc4df3780d6b61b94e383a8b300cbd6ef771c45ebf72949b063f74",
+      "upstream_sha256": "97a26e4d1ebc4df3780d6b61b94e383a8b300cbd6ef771c45ebf72949b063f74",
+      "notes": "Second edition. Interscience Publishers, New York, New York"
+    },
+    {
+      "id": "cod_9008693",
+      "family": "cod_9008693",
+      "file": "cod_9008693.cif",
+      "name": "NiO-Bunsenite",
+      "formula": "NiO",
+      "elements": [
+        "Ni",
+        "O"
+      ],
+      "spacegroup": "F m -3 m",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9008693.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/oxides/NiO-Bunsenite.cif",
+      "sha256": "a56642d0d21a70ae1c6880fcd3c853f3b477b3277ff8f057220cc99850f5e0c1",
+      "upstream_sha256": "a56642d0d21a70ae1c6880fcd3c853f3b477b3277ff8f057220cc99850f5e0c1",
+      "notes": "Second edition. Interscience Publishers, New York, New York\n rocksalt structure"
+    },
+    {
+      "id": "cod_9008956",
+      "family": "cod_9008956",
+      "file": "cod_9008956.cif",
+      "name": "SnO",
+      "formula": "OSn",
+      "elements": [
+        "O",
+        "Sn"
+      ],
+      "spacegroup": "P 4/n m m :1",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9008956.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/oxides/SnO.cif",
+      "sha256": "95a97e3ce94e225c6f3ca0740605b0ec561ea505e9a2dd4470774eb4ee53a52c",
+      "upstream_sha256": "95a97e3ce94e225c6f3ca0740605b0ec561ea505e9a2dd4470774eb4ee53a52c",
+      "notes": "Second edition. Interscience Publishers, New York, New York"
+    },
+    {
+      "id": "cod_9009086",
+      "family": "cod_9009086",
+      "file": "cod_9009086.cif",
+      "name": "TiO2-Anatase",
+      "formula": "O2Ti",
+      "elements": [
+        "O",
+        "Ti"
+      ],
+      "spacegroup": "I 41/a m d :1",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9009086.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/oxides/TiO2-Anatase.cif",
+      "sha256": "c25bf0de4f74fdbfbade972bf22cc86b61d86c877101732ad2c4b6a19806c470",
+      "upstream_sha256": "c25bf0de4f74fdbfbade972bf22cc86b61d86c877101732ad2c4b6a19806c470",
+      "notes": "Second edition. Interscience Publishers, New York, New York"
+    },
+    {
+      "id": "cod_9009087",
+      "family": "cod_9009087",
+      "file": "cod_9009087.cif",
+      "name": "TiO2-Brookite",
+      "formula": "O2Ti",
+      "elements": [
+        "O",
+        "Ti"
+      ],
+      "spacegroup": "P b c a",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9009087.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/oxides/TiO2-Brookite.cif",
+      "sha256": "f7162c538759443cb537ae648a3129f40b990a59734c3fecc15f46405cff0649",
+      "upstream_sha256": "f7162c538759443cb537ae648a3129f40b990a59734c3fecc15f46405cff0649",
+      "notes": "Second edition. Interscience Publishers, New York, New York"
+    },
+    {
+      "id": "cod_9009083",
+      "family": "cod_9009083",
+      "file": "cod_9009083.cif",
+      "name": "TiO2-Rutile",
+      "formula": "O2Ti",
+      "elements": [
+        "O",
+        "Ti"
+      ],
+      "spacegroup": "P 42/m n m",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9009083.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/oxides/TiO2-Rutile.cif",
+      "sha256": "a3dc6411a302086d68259d2529a09830bda470dec023a53ac424b432da91d290",
+      "upstream_sha256": "a3dc6411a302086d68259d2529a09830bda470dec023a53ac424b432da91d290",
+      "notes": "Second edition. Interscience Publishers, New York, New York"
+    },
+    {
+      "id": "cod_9008877",
+      "family": "cod_9008877",
+      "file": "cod_9008877.cif",
+      "name": "ZnO-Zincite",
+      "formula": "OZn",
+      "elements": [
+        "O",
+        "Zn"
+      ],
+      "spacegroup": "P 63 m c",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9008877.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/oxides/ZnO-Zincite.cif",
+      "sha256": "5f0ebe9c018c2b68653a6f0310cc4dd95542265e292d8ac23c6c976503d777c2",
+      "upstream_sha256": "5f0ebe9c018c2b68653a6f0310cc4dd95542265e292d8ac23c6c976503d777c2",
+      "notes": "Second edition. Interscience Publishers, New York, New York\n Note: wurtzite structure"
+    },
+    {
+      "id": "cod_9009051",
+      "family": "cod_9009051",
+      "file": "cod_9009051.cif",
+      "name": "ZrO2-Cubic",
+      "formula": "O2Zr",
+      "elements": [
+        "O",
+        "Zr"
+      ],
+      "spacegroup": "F m -3 m",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9009051.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/oxides/ZrO2-Cubic.cif",
+      "sha256": "d0163618db59ecf03f8f899f9a745ab4ae5920e9e710c0f13c4ae8c93ad51098",
+      "upstream_sha256": "d0163618db59ecf03f8f899f9a745ab4ae5920e9e710c0f13c4ae8c93ad51098",
+      "notes": "Second edition. Interscience Publishers, New York, New York\n Fluorite structure"
+    },
+    {
+      "id": "cod_9008862",
+      "family": "cod_9008862",
+      "file": "cod_9008862.cif",
+      "name": "CdS-Greenockite",
+      "formula": "CdS",
+      "elements": [
+        "Cd",
+        "S"
+      ],
+      "spacegroup": "P 63 m c",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9008862.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/sulfides/CdS-Greenockite.cif",
+      "sha256": "5a4ad07a72ecd6461ebde67f1dbd2e7ba0e2f0492397094a927fb76234ba70ce",
+      "upstream_sha256": "5a4ad07a72ecd6461ebde67f1dbd2e7ba0e2f0492397094a927fb76234ba70ce",
+      "notes": "Second edition. Interscience Publishers, New York, New York\n Note: wurtzite structure"
+    },
+    {
+      "id": "cod_9008839",
+      "family": "cod_9008839",
+      "file": "cod_9008839.cif",
+      "name": "CdS-Hawleyite",
+      "formula": "CdS",
+      "elements": [
+        "Cd",
+        "S"
+      ],
+      "spacegroup": "F -4 3 m",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9008839.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/sulfides/CdS-Hawleyite.cif",
+      "sha256": "c248e88eb614232f33e54a8e594d677db07aaab004d11dcab15d8b9fbc8c7645",
+      "upstream_sha256": "c248e88eb614232f33e54a8e594d677db07aaab004d11dcab15d8b9fbc8c7645",
+      "notes": "Second edition. Interscience Publishers, New York, New York\n Note: ZnS structure, sphalerite structure"
+    },
+    {
+      "id": "cod_5000115",
+      "family": "cod_5000115",
+      "file": "cod_5000115.cif",
+      "name": "FeS2-Pyrite",
+      "formula": "FeS2",
+      "elements": [
+        "Fe",
+        "S"
+      ],
+      "spacegroup": "P a -3",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/5000115.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/sulfides/FeS2-Pyrite.cif",
+      "sha256": "0296a7470d8dac744f5ac370d03c8a4860560e2da5d9a8d3f5a2019e968aad81",
+      "upstream_sha256": "72d65793e7afb9d1dd45ca3af00f416ff133aa9fd7d1e2c9b3461a4e5c6d5234",
+      "notes": "PDFfit2 uses neutral-element X-ray factors; original ionic labels retained upstream. Redetermined crystal structure of Fe S2 (pyrite)"
+    },
+    {
+      "id": "cod_9008694",
+      "family": "cod_9008694",
+      "file": "cod_9008694.cif",
+      "name": "PbS-Galena",
+      "formula": "PbS",
+      "elements": [
+        "Pb",
+        "S"
+      ],
+      "spacegroup": "F m -3 m",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9008694.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/sulfides/PbS-Galena.cif",
+      "sha256": "faee9f46bfbe92cc8f625197089e4c3048b36aec2956165edde2edf724f166ef",
+      "upstream_sha256": "faee9f46bfbe92cc8f625197089e4c3048b36aec2956165edde2edf724f166ef",
+      "notes": "Second edition. Interscience Publishers, New York, New York\n rocksalt structure"
+    },
+    {
+      "id": "cod_9000107",
+      "family": "cod_9000107",
+      "file": "cod_9000107.cif",
+      "name": "ZnS-Sphalerite",
+      "formula": "SZn",
+      "elements": [
+        "S",
+        "Zn"
+      ],
+      "spacegroup": "F -4 3 m",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9000107.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/sulfides/ZnS-Sphalerite.cif",
+      "sha256": "b1fe002d8474125395cedd66fa810bf94c046760e420ff1571a47db31226a53d",
+      "upstream_sha256": "b1fe002d8474125395cedd66fa810bf94c046760e420ff1571a47db31226a53d",
+      "notes": "Unit-cell edges of natural and synthetic sphalerites\n Locality: synthetic"
+    },
+    {
+      "id": "cod_9008878",
+      "family": "cod_9008878",
+      "file": "cod_9008878.cif",
+      "name": "ZnS-Wurtzite-2H",
+      "formula": "SZn",
+      "elements": [
+        "S",
+        "Zn"
+      ],
+      "spacegroup": "P 63 m c",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9008878.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/sulfides/ZnS-Wurtzite-2H.cif",
+      "sha256": "85d6492d0be78203ad5b27a5b8a99b591ac3ad38a846b484abafd78d246d46ce",
+      "upstream_sha256": "85d6492d0be78203ad5b27a5b8a99b591ac3ad38a846b484abafd78d246d46ce",
+      "notes": "Second edition. Interscience Publishers, New York, New York\n Note: wurtzite structure"
+    },
+    {
+      "id": "cod_9008863",
+      "family": "cod_9008863",
+      "file": "cod_9008863.cif",
+      "name": "CdSe-Cadmoselite",
+      "formula": "CdSe",
+      "elements": [
+        "Cd",
+        "Se"
+      ],
+      "spacegroup": "P 63 m c",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9008863.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/selenides/CdSe-Cadmoselite.cif",
+      "sha256": "ab49591e051fc408a9c646c604485f8e08efba579ff3657e5276160128070108",
+      "upstream_sha256": "ab49591e051fc408a9c646c604485f8e08efba579ff3657e5276160128070108",
+      "notes": "Second edition. Interscience Publishers, New York, New York\n Note: wurtzite structure"
+    },
+    {
+      "id": "cod_9008695",
+      "family": "cod_9008695",
+      "file": "cod_9008695.cif",
+      "name": "PbSe-Clausthalite",
+      "formula": "PbSe",
+      "elements": [
+        "Pb",
+        "Se"
+      ],
+      "spacegroup": "F m -3 m",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9008695.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/selenides/PbSe-Clausthalite.cif",
+      "sha256": "d74ada8bb7291396f65dfe1c0306be710c9a2c62f863b271d3d81c0fab2bfd5f",
+      "upstream_sha256": "d74ada8bb7291396f65dfe1c0306be710c9a2c62f863b271d3d81c0fab2bfd5f",
+      "notes": "Second edition. Interscience Publishers, New York, New York\n rocksalt structure"
+    },
+    {
+      "id": "cod_9008879",
+      "family": "cod_9008879",
+      "file": "cod_9008879.cif",
+      "name": "ZnSe",
+      "formula": "SeZn",
+      "elements": [
+        "Se",
+        "Zn"
+      ],
+      "spacegroup": "P 63 m c",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9008879.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/selenides/ZnSe.cif",
+      "sha256": "07c6626d05d2accc70bbe8caeac981ab7f678675b4022e6eee3dffdeaee5f2eb",
+      "upstream_sha256": "07c6626d05d2accc70bbe8caeac981ab7f678675b4022e6eee3dffdeaee5f2eb",
+      "notes": "Second edition. Interscience Publishers, New York, New York\n Note: wurtzite structure"
+    },
+    {
+      "id": "cod_9008596",
+      "family": "cod_9008596",
+      "file": "cod_9008596.cif",
+      "name": "AgBr-Bromargyrite",
+      "formula": "AgBr",
+      "elements": [
+        "Ag",
+        "Br"
+      ],
+      "spacegroup": "F m -3 m",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9008596.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/halides/AgBr-Bromargyrite.cif",
+      "sha256": "17131e0a5967d30ff2d0ed770cbc0ebc2dc0c4566e4894efa99f63d5ebf319ca",
+      "upstream_sha256": "17131e0a5967d30ff2d0ed770cbc0ebc2dc0c4566e4894efa99f63d5ebf319ca",
+      "notes": "Second edition. Interscience Publishers, New York, New York\n rocksalt structure"
+    },
+    {
+      "id": "cod_9008597",
+      "family": "cod_9008597",
+      "file": "cod_9008597.cif",
+      "name": "AgCl-Chlorargyrite",
+      "formula": "AgCl",
+      "elements": [
+        "Ag",
+        "Cl"
+      ],
+      "spacegroup": "F m -3 m",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9008597.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/halides/AgCl-Chlorargyrite.cif",
+      "sha256": "1e114401e6101db00ac3d28bbbf1116ce95f88359918098b6272cedc8842b266",
+      "upstream_sha256": "1e114401e6101db00ac3d28bbbf1116ce95f88359918098b6272cedc8842b266",
+      "notes": "Second edition. Interscience Publishers, New York, New York\n rocksalt structure"
+    },
+    {
+      "id": "cod_9009005",
+      "family": "cod_9009005",
+      "file": "cod_9009005.cif",
+      "name": "CaF2-Fluorite",
+      "formula": "CaF2",
+      "elements": [
+        "Ca",
+        "F"
+      ],
+      "spacegroup": "F m -3 m",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9009005.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/halides/CaF2-Fluorite.cif",
+      "sha256": "475da7a4e22b2c63fbef9af682d45ae8eafd9845a789fc1f6a9c0ddd4d4c16cf",
+      "upstream_sha256": "475da7a4e22b2c63fbef9af682d45ae8eafd9845a789fc1f6a9c0ddd4d4c16cf",
+      "notes": "Second edition. Interscience Publishers, New York, New York\n Fluorite structure"
+    },
+    {
+      "id": "cod_9008620",
+      "family": "cod_9008620",
+      "file": "cod_9008620.cif",
+      "name": "CsCl",
+      "formula": "ClCs",
+      "elements": [
+        "Cl",
+        "Cs"
+      ],
+      "spacegroup": "F m -3 m",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9008620.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/halides/CsCl.cif",
+      "sha256": "e0bf4a7d673421d961c70dc611629789ac052d5ea9a41fc3ebc0e2f37e3aa2bb",
+      "upstream_sha256": "e0bf4a7d673421d961c70dc611629789ac052d5ea9a41fc3ebc0e2f37e3aa2bb",
+      "notes": "Second edition. Interscience Publishers, New York, New York\n rocksalt structure"
+    },
+    {
+      "id": "cod_9008651",
+      "family": "cod_9008651",
+      "file": "cod_9008651.cif",
+      "name": "KCl-Sylvite",
+      "formula": "ClK",
+      "elements": [
+        "Cl",
+        "K"
+      ],
+      "spacegroup": "F m -3 m",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9008651.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/halides/KCl-Sylvite.cif",
+      "sha256": "88f8d26c7c67235014c3fbf4709ab461dc9b94d59d23dddedaba74bd610d6ab0",
+      "upstream_sha256": "88f8d26c7c67235014c3fbf4709ab461dc9b94d59d23dddedaba74bd610d6ab0",
+      "notes": "Second edition. Interscience Publishers, New York, New York\n rocksalt structure"
+    },
+    {
+      "id": "cod_9008678",
+      "family": "cod_9008678",
+      "file": "cod_9008678.cif",
+      "name": "NaCl-Halite",
+      "formula": "ClNa",
+      "elements": [
+        "Cl",
+        "Na"
+      ],
+      "spacegroup": "F m -3 m",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9008678.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/halides/NaCl-Halite.cif",
+      "sha256": "9f1c5bbd2af8a70b0b0bb752618b5fb0259df7dc6c7fa6115dcc10bb652660ba",
+      "upstream_sha256": "9f1c5bbd2af8a70b0b0bb752618b5fb0259df7dc6c7fa6115dcc10bb652660ba",
+      "notes": "Second edition. Interscience Publishers, New York, New York\n rocksalt structure"
+    },
+    {
+      "id": "cod_5910149",
+      "family": "cod_5910149",
+      "file": "cod_5910149.cif",
+      "name": "BaTiO3",
+      "formula": "BaO3Ti",
+      "elements": [
+        "Ba",
+        "O",
+        "Ti"
+      ],
+      "spacegroup": "P m -3 m",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/5910149.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/titanates/BaTiO3.cif",
+      "sha256": "357fa55e21705c2c57df025c2eb3ef34d767ccbaded53b0095ccec0d7cdd957b",
+      "upstream_sha256": "357fa55e21705c2c57df025c2eb3ef34d767ccbaded53b0095ccec0d7cdd957b",
+      "notes": "http://jcrystal.com/steffenweber/gallery/StructureTypes/st4.html\nand page 273 from the second edition of Structure of Crystals by Wyckoff\nR W G. Published by The Chemical Catalog Company, INC, New York in 1931"
+    },
+    {
+      "id": "cod_9006172",
+      "family": "cod_9006172",
+      "file": "cod_9006172.cif",
+      "name": "CaTiO3-Perovskite",
+      "formula": "CaO3Ti",
+      "elements": [
+        "Ca",
+        "O",
+        "Ti"
+      ],
+      "spacegroup": "P b n m",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9006172.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/titanates/CaTiO3-Perovskite.cif",
+      "sha256": "7a3b883543159d86eaef6e38a13e94ce43af0328fabd4bd2a597e0aa44d2b74e",
+      "upstream_sha256": "7a3b883543159d86eaef6e38a13e94ce43af0328fabd4bd2a597e0aa44d2b74e",
+      "notes": "X-ray powder diffraction study of CaTiO3 perovskite\n at high temperatures\n Sample: T = 298 K"
+    },
+    {
+      "id": "cod_9006864",
+      "family": "cod_9006864",
+      "file": "cod_9006864.cif",
+      "name": "SrTiO3-Tausonite",
+      "formula": "O3SrTi",
+      "elements": [
+        "O",
+        "Sr",
+        "Ti"
+      ],
+      "spacegroup": "P m -3 m",
+      "source_kind": "cod",
+      "source_url": "https://www.crystallography.net/cod/9006864.html",
+      "license": "COD public domain; original publication retained in the CIF",
+      "license_url": "https://www.crystallography.net/cod/",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/titanates/SrTiO3-Tausonite.cif",
+      "sha256": "8153fcd72c59daa205570b20d5d9a355b6ee77aacf30e960a70acf26bac8a817",
+      "upstream_sha256": "d1e83580d78fb0e0cab27ddf8ccff179e171619ada6e058f2233eca12373a4aa",
+      "notes": "Crystal chemistry of perovskite-type compounds in the\n tausonite-loparite series, (Sr1-2xNaxLax)TiO3\n Sample: x = 0.00"
+    },
+    {
+      "id": "cod_9009668",
+      "family": "cod_9009668",
+      "name": "calcite",
+      "formula": "CCaO3",
+      "file": "cod_9009668.cif",
+      "spacegroup": "R -3 c :H",
+      "elements": [
+        "C",
+        "Ca",
+        "O"
+      ],
+      "source_url": "https://www.crystallography.net/cod/9009668.html",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/carbonates/CaCO3-Calcite.cif",
+      "source_kind": "cod",
+      "license": "COD open data; retain original attribution",
+      "license_url": "https://www.crystallography.net/cod/",
+      "sha256": "c34f7d18a4f64e8dd6640ea526b0550c67766d7e03656d131604786f56021bed",
+      "upstream_sha256": "c34f7d18a4f64e8dd6640ea526b0550c67766d7e03656d131604786f56021bed",
+      "notes": "Comparative evaluation of the March and generalized spherical harmonic\n preferred orientation models using X-ray diffraction data for molybdite\n and calcite powders\n Note: GSH model\n Locality: synthetic; Journal of Applied Crystallography; 2005;"
+    },
+    {
+      "id": "cod_9008580",
+      "family": "cod_9008580",
+      "name": "trigonal Te",
+      "formula": "Te",
+      "file": "cod_9008580.cif",
+      "spacegroup": "P 32 2 1",
+      "elements": [
+        "Te"
+      ],
+      "source_url": "https://www.crystallography.net/cod/9008580.html",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/elements/Te-Tellurium.cif",
+      "source_kind": "cod",
+      "license": "COD open data; retain original attribution",
+      "license_url": "https://www.crystallography.net/cod/",
+      "sha256": "d6c48696f7312eb5a29b64f7d53092fe38c2f781b49df15729de8f4eed510891",
+      "upstream_sha256": "d6c48696f7312eb5a29b64f7d53092fe38c2f781b49df15729de8f4eed510891",
+      "notes": "Second edition. Interscience Publishers, New York, New York; Crystal Structures; 1963;"
+    },
+    {
+      "id": "cod_9008559",
+      "family": "cod_9008559",
+      "name": "Zr metal",
+      "formula": "Zr",
+      "file": "cod_9008559.cif",
+      "spacegroup": "I m -3 m",
+      "elements": [
+        "Zr"
+      ],
+      "source_url": "https://www.crystallography.net/cod/9008559.html",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/elements/Zr-Zirconium.cif",
+      "source_kind": "cod",
+      "license": "COD open data; retain original attribution",
+      "license_url": "https://www.crystallography.net/cod/",
+      "sha256": "4d7cf6c482ae1863bcc28d527132ca3798a4dcaaa8dfa1a1ee274a5325213f63",
+      "upstream_sha256": "4d7cf6c482ae1863bcc28d527132ca3798a4dcaaa8dfa1a1ee274a5325213f63",
+      "notes": "Second edition. Interscience Publishers, New York, New York\n Sample at 1123 K\n Body centered cubic, bcc, structure; Crystal Structures; 1963;"
+    },
+    {
+      "id": "cod_9008501",
+      "family": "cod_9008501",
+      "name": "Hf metal",
+      "formula": "Hf",
+      "file": "cod_9008501.cif",
+      "spacegroup": "P 63/m m c",
+      "elements": [
+        "Hf"
+      ],
+      "source_url": "https://www.crystallography.net/cod/9008501.html",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/elements/Hf-Hafnium.cif",
+      "source_kind": "cod",
+      "license": "COD open data; retain original attribution",
+      "license_url": "https://www.crystallography.net/cod/",
+      "sha256": "c4dd36c2ec1e09a3fa197e5ea8dfc95ae884508a9bce020ac80f203e93b8ad39",
+      "upstream_sha256": "c4dd36c2ec1e09a3fa197e5ea8dfc95ae884508a9bce020ac80f203e93b8ad39",
+      "notes": "Second edition. Interscience Publishers, New York, New York\n Hexagonal closest packed, hcp, structure; Crystal Structures; 1963;"
+    },
+    {
+      "id": "cod_9008529",
+      "family": "cod_9008529",
+      "name": "Ba metal",
+      "formula": "Ba",
+      "file": "cod_9008529.cif",
+      "spacegroup": "I m -3 m",
+      "elements": [
+        "Ba"
+      ],
+      "source_url": "https://www.crystallography.net/cod/9008529.html",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/elements/Ba-Barium.cif",
+      "source_kind": "cod",
+      "license": "COD open data; retain original attribution",
+      "license_url": "https://www.crystallography.net/cod/",
+      "sha256": "06defe3dcc091ce1dcd4b3133088fdb81cbb7df5ccd5ae848a01466fe02bc047",
+      "upstream_sha256": "06defe3dcc091ce1dcd4b3133088fdb81cbb7df5ccd5ae848a01466fe02bc047",
+      "notes": "Second edition. Interscience Publishers, New York, New York\n Sample at T = 300 K\n Body centered cubic, bcc, structure; Crystal Structures; 1963;"
+    },
+    {
+      "id": "cod_9009059",
+      "family": "cod_9009059",
+      "name": "Li₂O",
+      "formula": "Li2O",
+      "file": "cod_9009059.cif",
+      "spacegroup": "F m -3 m",
+      "elements": [
+        "Li",
+        "O"
+      ],
+      "source_url": "https://www.crystallography.net/cod/9009059.html",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/oxides/Li2O.cif",
+      "source_kind": "cod",
+      "license": "COD open data; retain original attribution",
+      "license_url": "https://www.crystallography.net/cod/",
+      "sha256": "721fe0d17366a6a76c52224d5ba5294e1ca98f07c0e405243e53e1b71c2fe2f0",
+      "upstream_sha256": "721fe0d17366a6a76c52224d5ba5294e1ca98f07c0e405243e53e1b71c2fe2f0",
+      "notes": "Second edition. Interscience Publishers, New York, New York\n Anti-fluorite structure; Crystal Structures; 1963;"
+    },
+    {
+      "id": "cod_9012221",
+      "family": "cod_9012221",
+      "name": "V₂O₅",
+      "formula": "O5V2",
+      "file": "cod_9012221.cif",
+      "spacegroup": "P m m n :2",
+      "elements": [
+        "O",
+        "V"
+      ],
+      "source_url": "https://www.crystallography.net/cod/9012221.html",
+      "download_url": "https://raw.githubusercontent.com/cryos/avogadro/e1146f240b6d9fe5e2ffe267f334610dfe4467e1/crystals/oxides/V2O5-Shcherbinaite.cif",
+      "source_kind": "cod",
+      "license": "COD open data; retain original attribution",
+      "license_url": "https://www.crystallography.net/cod/",
+      "sha256": "3c92485b0d8e8db2c257db07875c34e9e9fd1ab2ff0f324c60a700de2fcbd67c",
+      "upstream_sha256": "3c92485b0d8e8db2c257db07875c34e9e9fd1ab2ff0f324c60a700de2fcbd67c",
+      "notes": "Crystal structure of the product of Mg2+ insertion into V2O5 single crystals\n Locality: synthetic\n Sample: IIb; Journal of Solid State Chemistry; 1996;"
+    },
+    {
+      "id": "cod_9008582",
+      "family": "cod_9008582",
+      "name": "Se crystalline allotrope",
+      "formula": "Se8",
+      "file": "cod_9008582.cif",
+      "spacegroup": "P 1 21/a 1",
+      "elements": [
+        "Se"
+      ],
+      "source_url": "https://www.crystallography.net/cod/9008582.html",
+      "download_url": "https://qiserver.ugr.es/cod/9008582.cif",
+      "source_kind": "cod",
+      "license": "COD open data; retain original attribution",
+      "license_url": "https://www.crystallography.net/cod/",
+      "sha256": "38db767b01f760ea5366e3f44c7dabae07d6251b9bf58102e82ffcc0bddb2330",
+      "upstream_sha256": "38db767b01f760ea5366e3f44c7dabae07d6251b9bf58102e82ffcc0bddb2330",
+      "notes": "Second edition. Interscience Publishers, New York, New York\n Sample is the beta form of the monoclinic phase; Crystal Structures; 1963;"
+    },
+    {
+      "id": "cod_1528778",
+      "family": "cod_1528778",
+      "name": "TiO₂(B), C2/m",
+      "formula": "O2Ti",
+      "file": "cod_1528778.cif",
+      "spacegroup": "C 1 2/m 1",
+      "elements": [
+        "O",
+        "Ti"
+      ],
+      "source_url": "https://www.crystallography.net/cod/1528778.html",
+      "download_url": "https://qiserver.ugr.es/cod/1528778.cif",
+      "source_kind": "cod",
+      "license": "COD open data; retain original attribution",
+      "license_url": "https://www.crystallography.net/cod/",
+      "sha256": "bd2617507c26ff4f38f37bd87be953d173566b5ab3d5e92b31c0e249ddbeec95",
+      "upstream_sha256": "525af39bd020241cd2947816df16b541a4df093b7e5275d1b598654fbd05ee5d",
+      "notes": "Structure of beta - Ti O2; Private Communication; 2006;"
+    },
+    {
+      "id": "cod_9013799",
+      "family": "cod_9013799",
+      "name": "aragonite",
+      "formula": "CCaO3",
+      "file": "cod_9013799.cif",
+      "spacegroup": "P m c n",
+      "elements": [
+        "C",
+        "Ca",
+        "O"
+      ],
+      "source_url": "https://www.crystallography.net/cod/9013799.html",
+      "download_url": "https://qiserver.ugr.es/cod/9013799.cif",
+      "source_kind": "cod",
+      "license": "COD open data; retain original attribution",
+      "license_url": "https://www.crystallography.net/cod/",
+      "sha256": "a10c2667a06af533fc69916b53982ff64675962d5fe57b39824e83c03a2b1de0",
+      "upstream_sha256": "a10c2667a06af533fc69916b53982ff64675962d5fe57b39824e83c03a2b1de0",
+      "notes": "The orthorhombic structure of CaCO3, SrCO3, PbCO3 and BaCO3:\n Linear structural trends\n Note: SXTL; The Canadian Mineralogist; 2009; 10.3749/canmin.47.5.1245"
+    },
+    {
+      "id": "cod_9013565",
+      "family": "cod_9013565",
+      "name": "vaterite (reported model)",
+      "formula": "CCaO3",
+      "file": "cod_9013565.cif",
+      "spacegroup": "P 65 2 2",
+      "elements": [
+        "C",
+        "Ca",
+        "O"
+      ],
+      "source_url": "https://www.crystallography.net/cod/9013565.html",
+      "download_url": "https://qiserver.ugr.es/cod/9013565.cif",
+      "source_kind": "cod",
+      "license": "COD open data; retain original attribution",
+      "license_url": "https://www.crystallography.net/cod/",
+      "sha256": "0e8862906e567cf968c277ad825bddf7d2f951c2e43d9d3ed2c7e4f26aa13b61",
+      "upstream_sha256": "0e8862906e567cf968c277ad825bddf7d2f951c2e43d9d3ed2c7e4f26aa13b61",
+      "notes": "Structure and carbonate orientation of vaterite (CaCO3)\n Note: Coordinates corrected by Wang, Sept, 2009; American Mineralogist; 2009; 10.2138/am.2009.2939"
+    },
+    {
+      "id": "cod_4504285",
+      "family": "cod_4504285",
+      "name": "β-BaB₂O₄",
+      "formula": "B2BaO4",
+      "file": "cod_4504285.cif",
+      "spacegroup": "R 3 c :R",
+      "elements": [
+        "B",
+        "Ba",
+        "O"
+      ],
+      "source_url": "https://www.crystallography.net/cod/4504285.html",
+      "download_url": "https://qiserver.ugr.es/cod/4504285.cif",
+      "source_kind": "cod",
+      "license": "COD open data; retain original attribution",
+      "license_url": "https://www.crystallography.net/cod/",
+      "sha256": "1cda67d92ec2802d548faba9454e4bc620efdb6dbcddc554074cb5b4157e73ed",
+      "upstream_sha256": "1cda67d92ec2802d548faba9454e4bc620efdb6dbcddc554074cb5b4157e73ed",
+      "notes": "Optical Floating Zone Growth of \\b-BaB2O4from a LiBa2B5O10-Based Solvent; Crystal Growth &amp; Design; 2007; 10.1021/cg0702232"
+    },
+    {
+      "id": "cod_2310091",
+      "family": "cod_2310091",
+      "name": "α-BaB₂O₄",
+      "formula": "B2BaO4",
+      "file": "cod_2310091.cif",
+      "spacegroup": "R -3 c :H",
+      "elements": [
+        "B",
+        "Ba",
+        "O"
+      ],
+      "source_url": "https://www.crystallography.net/cod/2310091.html",
+      "download_url": "https://qiserver.ugr.es/cod/2310091.cif",
+      "source_kind": "cod",
+      "license": "COD open data; retain original attribution",
+      "license_url": "https://www.crystallography.net/cod/",
+      "sha256": "0eea974f5a62632d6bd1749db8e43575d38b790452f6f469c85de514f4c773ea",
+      "upstream_sha256": "076519912ffd42b81bb6a01a48d2bc1e91f984e9e04f331fde8bc0db8cd42345",
+      "notes": "The crystal structure of the high temperature form of barium borate, Ba O\n (B2 O3); Acta Crystallographica (1,1948-23,1967); 1966; 10.1107/S0365110X66001920"
+    },
+    {
+      "id": "cod_1522143",
+      "family": "cod_1522143",
+      "name": "ZrO₂ monoclinic",
+      "formula": "O2Zr",
+      "file": "cod_1522143.cif",
+      "spacegroup": "P 1 21/c 1",
+      "elements": [
+        "O",
+        "Zr"
+      ],
+      "source_url": "https://www.crystallography.net/cod/1522143.html",
+      "download_url": "https://qiserver.ugr.es/cod/1522143.cif",
+      "source_kind": "cod",
+      "license": "COD open data; retain original attribution",
+      "license_url": "https://www.crystallography.net/cod/",
+      "sha256": "711cbbfeae9a653d73e9520793cc2a1f62b3567cdfe228f46711d72a0381ce7e",
+      "upstream_sha256": "9142723d0c595a3d42f6ff65f98b7d5814b81f9db62e02c666cfe610a645137c",
+      "notes": "Crystal structure of zirconia by Rietveld refinement; Science in China; 1999;"
+    },
+    {
+      "id": "cod_1526427",
+      "family": "cod_1526427",
+      "name": "ZrO₂ tetragonal",
+      "formula": "O2Zr",
+      "file": "cod_1526427.cif",
+      "spacegroup": "P 42/n m c :1",
+      "elements": [
+        "O",
+        "Zr"
+      ],
+      "source_url": "https://www.crystallography.net/cod/1526427.html",
+      "download_url": "https://qiserver.ugr.es/cod/1526427.cif",
+      "source_kind": "cod",
+      "license": "COD open data; retain original attribution",
+      "license_url": "https://www.crystallography.net/cod/",
+      "sha256": "3fbc2a8a2e282ec13d6faf233757f6d63ee238fbb9d78a69a5d525b24bed7f93",
+      "upstream_sha256": "fbf41ee650aac0c3d3aea0abc4dddececac14ddfea35f2a225c2a89498625709",
+      "notes": "Crystal structure of metastable tetragonal zirconia up to 1473 K; Journal of the American Ceramic Society; 2001;"
+    },
+    {
+      "id": "cod_9013470",
+      "family": "cod_9013470",
+      "name": "HfO₂ monoclinic",
+      "formula": "HfO2",
+      "file": "cod_9013470.cif",
+      "spacegroup": "P 1 21/c 1",
+      "elements": [
+        "Hf",
+        "O"
+      ],
+      "source_url": "https://www.crystallography.net/cod/9013470.html",
+      "download_url": "https://qiserver.ugr.es/cod/9013470.cif",
+      "source_kind": "cod",
+      "license": "COD open data; retain original attribution",
+      "license_url": "https://www.crystallography.net/cod/",
+      "sha256": "052db76f44c73e555ee5065bc0b6ff522541782db16cd8c5a47ed6f90ba6160e",
+      "upstream_sha256": "052db76f44c73e555ee5065bc0b6ff522541782db16cd8c5a47ed6f90ba6160e",
+      "notes": "Crystal structure of monoclinic hafnia and comparison with monoclinic\n zirconia Locality: synthetic; Journal of the American Ceramic Society; 1970; 10.1111/j.1151-2916.1970.tb12052.x"
+    },
+    {
+      "id": "cod_9009016",
+      "family": "cod_9009016",
+      "name": "HfO₂ cubic",
+      "formula": "HfO2",
+      "file": "cod_9009016.cif",
+      "spacegroup": "F m -3 m",
+      "elements": [
+        "Hf",
+        "O"
+      ],
+      "source_url": "https://www.crystallography.net/cod/9009016.html",
+      "download_url": "https://qiserver.ugr.es/cod/9009016.cif",
+      "source_kind": "cod",
+      "license": "COD open data; retain original attribution",
+      "license_url": "https://www.crystallography.net/cod/",
+      "sha256": "5d591ff10d2f7ead095f4a1c6e87b74d79dd0087e5a8bf92d592f53d8f129f73",
+      "upstream_sha256": "5d591ff10d2f7ead095f4a1c6e87b74d79dd0087e5a8bf92d592f53d8f129f73",
+      "notes": "Second edition. Interscience Publishers, New York, New York\n Fluorite structure; Crystal Structures; 1963;"
+    },
+    {
+      "id": "cod_9009089",
+      "family": "cod_9009089",
+      "name": "VO₂ monoclinic",
+      "formula": "O2V",
+      "file": "cod_9009089.cif",
+      "spacegroup": "P 1 21/c 1",
+      "elements": [
+        "O",
+        "V"
+      ],
+      "source_url": "https://www.crystallography.net/cod/9009089.html",
+      "download_url": "https://qiserver.ugr.es/cod/9009089.cif",
+      "source_kind": "cod",
+      "license": "COD open data; retain original attribution",
+      "license_url": "https://www.crystallography.net/cod/",
+      "sha256": "e6066693f6f82d64e1e58dde1729d2624cc402507b0b46d32b1a1d0fa8af8518",
+      "upstream_sha256": "e6066693f6f82d64e1e58dde1729d2624cc402507b0b46d32b1a1d0fa8af8518",
+      "notes": "Second edition. Interscience Publishers, New York, New York; Crystal Structures; 1963;"
+    },
+    {
+      "id": "cod_1539951",
+      "family": "cod_1539951",
+      "name": "VO₂ rutile",
+      "formula": "O2V",
+      "file": "cod_1539951.cif",
+      "spacegroup": "P 42/m n m",
+      "elements": [
+        "O",
+        "V"
+      ],
+      "source_url": "https://www.crystallography.net/cod/1539951.html",
+      "download_url": "https://qiserver.ugr.es/cod/1539951.cif",
+      "source_kind": "cod",
+      "license": "COD open data; retain original attribution",
+      "license_url": "https://www.crystallography.net/cod/",
+      "sha256": "5c6c10cf292105203348e15732b5bf53f78f1b2c1c6d76e5785b17d0088a8254",
+      "upstream_sha256": "5d2f8b1bb22112c253055a94c58fb3e128c61f108f73596019f461b62adffd0a",
+      "notes": "Note on a phase transition in V O2; Acta Chemica Scandinavica (1-27,1973-42,1988); 1961;"
+    },
+    {
+      "id": "cod_1507756",
+      "family": "cod_1507756",
+      "name": "BaTiO₃ tetragonal",
+      "formula": "BaO3Ti",
+      "file": "cod_1507756.cif",
+      "spacegroup": "P 4 m m",
+      "elements": [
+        "Ba",
+        "O",
+        "Ti"
+      ],
+      "source_url": "https://www.crystallography.net/cod/1507756.html",
+      "download_url": "https://qiserver.ugr.es/cod/1507756.cif",
+      "source_kind": "cod",
+      "license": "COD open data; retain original attribution",
+      "license_url": "https://www.crystallography.net/cod/",
+      "sha256": "c6bcf9e8bb604c5758fb8cc1e3067e67c3ef9989191df1b542cfd5af34fe65f0",
+      "upstream_sha256": "c6bcf9e8bb604c5758fb8cc1e3067e67c3ef9989191df1b542cfd5af34fe65f0",
+      "notes": "Three Techniques Used to Produce BaTiO3 Fine Powder; Journal of Modern Physics; 2011; 10.4236/jmp.2011.211175"
+    },
+    {
+      "id": "cod_1540757",
+      "family": "cod_1540757",
+      "name": "BaTiO₃ orthorhombic",
+      "formula": "BaO3Ti",
+      "file": "cod_1540757.cif",
+      "spacegroup": "P 2 m m",
+      "elements": [
+        "Ba",
+        "O",
+        "Ti"
+      ],
+      "source_url": "https://www.crystallography.net/cod/1540757.html",
+      "download_url": "https://qiserver.ugr.es/cod/1540757.cif",
+      "source_kind": "cod",
+      "license": "COD open data; retain original attribution",
+      "license_url": "https://www.crystallography.net/cod/",
+      "sha256": "e8bb273f731d9ea9a593b530e019f596dd4437a2289855b0d275a6cabe43d58d",
+      "upstream_sha256": "1d324b5e13de711d7c4655487c1f15b1feecf3115ddc9e490df05783bfca9300",
+      "notes": "X-ray diffraction study of orthorhombic barium titanate; Beijing Gongye Daxue Xuebao; 1991;"
+    },
+    {
+      "id": "mp_985585",
+      "family": "mp_985585",
+      "file": "mp_985585.cif",
+      "name": "ClLi3O (MP 计算结构)",
+      "formula": "ClLi3O",
+      "elements": [
+        "Cl",
+        "Li",
+        "O"
+      ],
+      "spacegroup": "Pm-3m",
+      "source_kind": "calculated_reference",
+      "source_url": "https://materialsproject.org/materials/mp-985585",
+      "download_url": "https://optimade.materialsproject.org/v1/structures/mp-985585",
+      "license": "Materials Project published reference data; retain source, identifier and applicable terms",
+      "license_url": "https://materialsproject.org/about/terms",
+      "sha256": "0ba70305e707a737626ba93e9953fb5fe22dff0e246b592b60b79125a9e616e6",
+      "upstream_sha256": "66a0e36127cdf1ef5e9caca6e0327171d86ab3ed07f4ac2a8188d273f3f4df8a",
+      "notes": "Computed ordered reference. CIF encodes all sites in P1; space group inferred at 0.01 Å. A different composition, superstructure or disordered phase requires separate evidence."
+    },
+    {
+      "id": "mp_985592",
+      "family": "mp_985592",
+      "file": "mp_985592.cif",
+      "name": "ClLi6PS5 (MP 计算结构)",
+      "formula": "ClLi6PS5",
+      "elements": [
+        "Cl",
+        "Li",
+        "P",
+        "S"
+      ],
+      "spacegroup": "F-43m",
+      "source_kind": "calculated_reference",
+      "source_url": "https://materialsproject.org/materials/mp-985592",
+      "download_url": "https://optimade.materialsproject.org/v1/structures/mp-985592",
+      "license": "Materials Project published reference data; retain source, identifier and applicable terms",
+      "license_url": "https://materialsproject.org/about/terms",
+      "sha256": "4e1feaa611b42015b25995d3c9243ea9e7112c54143eb90cdab66cd216c5be59",
+      "upstream_sha256": "c076902f4db79cfa191bce9f704e405ce5758af435cec9597b6863abb03decf0",
+      "notes": "Computed ordered reference. CIF encodes all sites in P1; space group inferred at 0.01 Å. A different composition, superstructure or disordered phase requires separate evidence."
+    },
+    {
+      "id": "mp_1217322",
+      "family": "mp_1217322",
+      "file": "mp_1217322.cif",
+      "name": "SeTe (MP 计算结构)",
+      "formula": "SeTe",
+      "elements": [
+        "Se",
+        "Te"
+      ],
+      "spacegroup": "P1",
+      "source_kind": "calculated_reference",
+      "source_url": "https://materialsproject.org/materials/mp-1217322",
+      "download_url": "https://optimade.materialsproject.org/v1/structures/mp-1217322",
+      "license": "Materials Project published reference data; retain source, identifier and applicable terms",
+      "license_url": "https://materialsproject.org/about/terms",
+      "sha256": "f63426b7d1c4bb4bccf49dbb2f577d11fb811d71b456ed97e94e84830d6f5dad",
+      "upstream_sha256": "4e1615a9cb404d27fa52a39669599475e894dfa3e66510eb8aabf604dda37c00",
+      "notes": "Computed ordered reference. CIF encodes all sites in P1; space group inferred at 0.01 Å. A different composition, superstructure or disordered phase requires separate evidence."
+    },
+    {
+      "id": "mp_554326",
+      "family": "mp_554326",
+      "file": "mp_554326.cif",
+      "name": "O7V2Zr (MP 计算结构)",
+      "formula": "O7V2Zr",
+      "elements": [
+        "O",
+        "V",
+        "Zr"
+      ],
+      "spacegroup": "Pa-3",
+      "source_kind": "calculated_reference",
+      "source_url": "https://materialsproject.org/materials/mp-554326",
+      "download_url": "https://optimade.materialsproject.org/v1/structures/mp-554326",
+      "license": "Materials Project published reference data; retain source, identifier and applicable terms",
+      "license_url": "https://materialsproject.org/about/terms",
+      "sha256": "39836f41b73a04f1163920a869022d3c171fde03bc8b92d8bb66b67e4a974d1b",
+      "upstream_sha256": "61e341ec6377d5e2c128bd0d329081a9288f0759e826b409aeea640c257dbda5",
+      "notes": "Computed ordered reference. CIF encodes all sites in P1; space group inferred at 0.01 Å. A different composition, superstructure or disordered phase requires separate evidence."
+    }
+  ]
+}

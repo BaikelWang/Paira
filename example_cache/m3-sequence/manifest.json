@@ -1,0 +1,104 @@
+[
+  {
+    "id": "SrFe2As2_150K",
+    "order": 0,
+    "axis_value": 150,
+    "file": "SrFe2As2_150K.gr"
+  },
+  {
+    "id": "SrFe2As2_156K",
+    "order": 1,
+    "axis_value": 156,
+    "file": "SrFe2As2_156K.gr"
+  },
+  {
+    "id": "SrFe2As2_162K",
+    "order": 2,
+    "axis_value": 162,
+    "file": "SrFe2As2_162K.gr"
+  },
+  {
+    "id": "SrFe2As2_168K",
+    "order": 3,
+    "axis_value": 168,
+    "file": "SrFe2As2_168K.gr"
+  },
+  {
+    "id": "SrFe2As2_174K",
+    "order": 4,
+    "axis_value": 174,
+    "file": "SrFe2As2_174K.gr"
+  },
+  {
+    "id": "SrFe2As2_180K",
+    "order": 5,
+    "axis_value": 180,
+    "file": "SrFe2As2_180K.gr"
+  },
+  {
+    "id": "SrFe2As2_186K",
+    "order": 6,
+    "axis_value": 186,
+    "file": "SrFe2As2_186K.gr"
+  },
+  {
+    "id": "SrFe2As2_192K",
+    "order": 7,
+    "axis_value": 192,
+    "file": "SrFe2As2_192K.gr"
+  },
+  {
+    "id": "SrFe2As2_198K",
+    "order": 8,
+    "axis_value": 198,
+    "file": "SrFe2As2_198K.gr"
+  },
+  {
+    "id": "SrFe2As2_204K",
+    "order": 9,
+    "axis_value": 204,
+    "file": "SrFe2As2_204K.gr"
+  },
+  {
+    "id": "SrFe2As2_210K",
+    "order": 10,
+    "axis_value": 210,
+    "file": "SrFe2As2_210K.gr"
+  },
+  {
+    "id": "SrFe2As2_216K",
+    "order": 11,
+    "axis_value": 216,
+    "file": "SrFe2As2_216K.gr"
+  },
+  {
+    "id": "SrFe2As2_222K",
+    "order": 12,
+    "axis_value": 222,
+    "file": "SrFe2As2_222K.gr"
+  },
+  {
+    "id": "SrFe2As2_228K",
+    "order": 13,
+    "axis_value": 228,
+    "file": "SrFe2As2_228K.gr"
+  },
+  {
+    "id": "SrFe2As2_234K",
+    "order": 14,
+    "axis_value": 234,
+    "file": "SrFe2As2_234K.gr"
+  },
+  {
+    "id": "SrFe2As2_240K",
+    "order": 15,
+    "axis_value": 240,
+    "file": "SrFe2As2_240K.gr"
+  },
+  {
+    "id": "SrFe2As2_246K",
+    "order": 16,
+    "axis_value": 246,
+    "file": "SrFe2As2_246K.gr"
+  }
+]

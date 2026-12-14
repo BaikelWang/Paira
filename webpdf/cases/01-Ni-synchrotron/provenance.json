@@ -1,0 +1,36 @@
+{
+  "case": "01-Ni-synchrotron",
+  "source": "https://yamada-hiroki.com/software/assets/pdf/samples.zip",
+  "publication": "https://doi.org/10.1007/s44211-026-00917-x",
+  "access": "Author-distributed teaching files; cite the WebPDF paper. This copy is provided for the project test.",
+  "sample_background_rows": 8045,
+  "two_theta_degrees": [
+    0.196724,
+    22.999182
+  ],
+  "max_background_angle_mismatch_deg": 0.0,
+  "measured_q_from_sample_angle_A_inverse": [
+    0.19627176370529809,
+    22.792574937680847
+  ],
+  "background_factor_for_first_run": 1,
+  "preparation": "Keep the first two numeric columns (2theta in degrees and intensity). No scaling, cropping, resampling or subtraction.",
+  "settings_provenance": "Author recipe with upper Q below the measured angular coverage.",
+  "files": {
+    "sample": {
+      "original": "original/Ni-08mm-600s.dat",
+      "original_sha256": "74831708a619a5223c4035c172ef172828218959b206acb6130a3550a57e9f88",
+      "prepared": "sample.xy",
+      "prepared_sha256": "e31439da02ee75a5572db6525604b7c1eb63c0ddfe418f634cbcd823dc9161f1",
+      "original_columns": 2
+    },
+    "background": {
+      "original": "original/Capi-600s.dat",
+      "original_sha256": "7b2eeff9455ae9242df101dea34e3fe57aa1315603e4586730f90ef59351ff30",
+      "prepared": "background.xy",
+      "prepared_sha256": "414dbf2eafe3c9c111072d19df3992dc4d7f3c472124b621c15b0468f993d2e4",
+      "original_columns": 2
+    }
+  },
+  "config_sha256": "438e3ac1ce98d5ce1a9dfbaaf35f0137472a7fc8fcc5a0f570e9081727648f4d"
+}

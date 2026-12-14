@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f3eb">
+  <title>Paira · 总散射工作台</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/imaging.css">
+  <link rel="stylesheet" href="/static/report.css">
+  <script src="/static/report.js" defer></script>
+  <script src="/static/report-workbench.js" defer></script>
+  <script src="/static/app.js" defer></script>
+  <script src="/static/imaging.js" defer></script>
+  <script src="/static/mixture.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>Paira</h1>
+          <p>总散射分析</p>
+        </div>
+      </div>
+      <div class="button-row project-actions">
+        <a class="secondary file-label" href="/sequence">序列分析 ↗</a>
+        <input type="file" id="project-file" accept=".json,application/json" hidden>
+        <button type="button" id="open-project" class="secondary">打开项目</button>
+        <button type="button" id="save-project" class="secondary">导出项目</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="workbench">
+    <section class="quick-workbench" aria-labelledby="quick-title">
+      <div class="quick-heading">
+        <div>
+          <p class="kicker">PAIR DISTRIBUTION FUNCTION</p>
+          <h2 id="quick-title">原子对分布函数分析</h2>
+        </div>
+        <button type="button" id="quick-demo-toggle" class="secondary" aria-expanded="true" aria-controls="quick-demos">收起示例</button>
+      </div>
+      <div class="entry-grid">
+        <div class="upload-panel">
+          <h3>一键分析</h3>
+          <p class="section-help">自动识别数据类型、选择参数并生成分析报告。</p>
+          <div id="quick-upload-zone" class="quick-upload">
+            <span class="upload-icon" aria-hidden="true">↑</span>
+            <strong>拖放实验文件到这里</strong>
+            <p id="quick-file-summary">支持 G(r)、一维散射强度、二维探测器原图和整组序列</p>
+            <input id="quick-files" type="file" multiple aria-label="上传一组实验文件" class="quick-file-input">
+            <label for="quick-files" class="quick-upload-button">选择文件并分析</label>
+          </div>
+          <p class="section-help upload-hint">可同时上传本底、结构、标样和帧表。一维数据可附 .cfg 或 .instprm 自动读取实验条件。</p>
+        </div>
+        <section id="quick-demos" aria-label="运行示例">
+          <h3>运行示例</h3>
+          <p class="section-help">选择一组实验数据，直接查看分析结果。</p>
+          <button type="button" data-quick-demo="ni">
+            <svg aria-hidden="true" viewBox="0 0 110 34"><polyline points="0.3,23.1 0.9,22.8 1.0,22.8 1.9,23.2 2.5,23.1 2.9,23.3 3.0,23.3 3.6,23.7 4.3,23.5 4.9,23.6 5.5,23.6 5.9,23.7 6.4,23.9 6.9,23.4 7.2,23.3 7.9,23.9 8.0,23.9 8.9,22.8 9.4,23.1 9.9,19.0 10.0,17.7 10.9,2.0 11.0,2.1 11.9,16.8 12.0,18.1 12.9,23.8 13.0,23.9 13.9,24.9 14.5,24.9 14.9,25.0 15.0,25.0 15.7,25.3 16.5,25.3 16.9,25.1 17.0,25.0 17.9,21.4 18.0,21.1 18.6,19.2 19.0,20.2 19.9,24.7 20.0,24.9 20.9,25.5 21.4,25.8 21.9,25.5 22.0,25.4 22.9,23.8 23.0,23.3 23.9,8.6 24.4,4.3 24.9,10.4 25.0,11.8 25.9,24.4 26.0,24.8 26.9,26.3 27.4,26.5 27.9,25.5 28.0,25.2 28.9,19.3 29.3,18.1 29.9,21.3 30.0,21.9 30.9,26.8 31.2,26.9 31.9,26.3 32.0,26.1 32.9,17.7 33.0,16.8 33.6,12.3 34.0,13.9 34.9,25.1 35.0,25.6 35.7,27.4 36.0,27.3 36.9,24.9 37.0,24.6 37.6,23.1 38.0,24.2 38.9,26.6 39.0,26.7 39.9,21.8 40.0,20.7 40.9,3.3 41.1,2.4 41.9,15.3 42.0,16.9 42.9,27.1 43.2,27.4 43.9,26.6 44.4,26.1 44.9,26.6 45.0,26.8 45.7,27.7 46.0,27.3 46.9,18.5 47.0,17.5 47.6,12.9 48.0,14.6 48.9,25.3 49.2,26.0 49.9,22.2 50.0,21.6 50.6,19.3 51.0,20.5 51.9,26.7 52.0,26.7 52.9,21.6 53.5,20.0 53.9,21.6 54.0,22.1 54.8,26.2 55.0,25.7 55.9,20.2 56.1,20.1 56.9,22.8 57.1,23.1 57.9,14.2 58.0,12.8 58.6,4.2 59.0,6.9 59.9,24.1 60.0,25.2 60.9,30.0 61.3,30.2 61.9,29.1 62.0,28.8 62.9,20.6 63.0,19.7 63.6,15.4 64.0,17.6 64.9,26.2 65.3,27.0 65.9,26.5 66.4,26.6 66.9,25.5 67.0,25.1 67.9,17.1 68.2,16.1 68.9,20.8 69.0,21.4 69.5,23.5 70.0,22.0 70.5,21.2 71.0,21.8 71.9,15.1 72.5,11.2 72.9,14.3 73.0,15.3 73.9,24.2 74.0,24.3 74.9,24.7 75.2,24.9 75.9,22.0 76.0,21.6 76.5,19.4 77.0,20.7 77.9,25.6 78.1,25.7 78.9,25.2 79.0,25.2 79.9,22.3 80.5,20.3 80.9,22.0 81.0,22.6 81.9,28.1 82.1,28.4 82.9,25.5 83.0,24.9 83.9,13.8 84.2,12.6 84.9,17.5 85.0,18.3 85.9,24.1 86.0,24.0 86.9,18.6 87.0,17.8 87.8,11.4 88.0,11.6 88.9,19.3 89.0,19.8 89.9,22.9 90.0,23.3 90.9,26.9 91.0,27.1 91.9,29.5 92.0,29.8 92.6,31.0 93.0,29.9 93.9,20.6 94.0,19.6 94.6,14.4 95.0,16.5 95.9,26.3 96.2,27.4 96.9,22.8 97.0,21.9 97.9,14.2 98.0,14.3 98.9,19.4 99.0,19.8 99.9,22.2 100.0,22.2 100.9,22.5 101.0,22.6 101.9,23.8 102.1,23.9 102.9,20.3 103.0,19.7 103.9,12.9 104.0,12.9 104.9,20.4 105.0,21.2 105.9,26.4 106.0,26.3 106.9,24.8 107.0,24.8 107.9,26.3 108.4,27.0 108.9,26.2 109.0,26.0 109.9,23.6"/></svg>
+            <span><strong>金属镍</strong><small>G(r) + 结构文件 · 结构精修</small></span>
+            <span aria-hidden="true">→</span>
+          </button>
+          <button type="button" data-quick-demo="gr-ni">
+            <svg aria-hidden="true" viewBox="0 0 110 34"><polyline points="0.3,23.1 0.9,22.8 1.0,22.8 1.9,23.2 2.5,23.1 2.9,23.3 3.0,23.3 3.6,23.7 4.3,23.5 4.9,23.6 5.5,23.6 5.9,23.7 6.4,23.9 6.9,23.4 7.2,23.3 7.9,23.9 8.0,23.9 8.9,22.8 9.4,23.1 9.9,19.0 10.0,17.7 10.9,2.0 11.0,2.1 11.9,16.8 12.0,18.1 12.9,23.8 13.0,23.9 13.9,24.9 14.5,24.9 14.9,25.0 15.0,25.0 15.7,25.3 16.5,25.3 16.9,25.1 17.0,25.0 17.9,21.4 18.0,21.1 18.6,19.2 19.0,20.2 19.9,24.7 20.0,24.9 20.9,25.5 21.4,25.8 21.9,25.5 22.0,25.4 22.9,23.8 23.0,23.3 23.9,8.6 24.4,4.3 24.9,10.4 25.0,11.8 25.9,24.4 26.0,24.8 26.9,26.3 27.4,26.5 27.9,25.5 28.0,25.2 28.9,19.3 29.3,18.1 29.9,21.3 30.0,21.9 30.9,26.8 31.2,26.9 31.9,26.3 32.0,26.1 32.9,17.7 33.0,16.8 33.6,12.3 34.0,13.9 34.9,25.1 35.0,25.6 35.7,27.4 36.0,27.3 36.9,24.9 37.0,24.6 37.6,23.1 38.0,24.2 38.9,26.6 39.0,26.7 39.9,21.8 40.0,20.7 40.9,3.3 41.1,2.4 41.9,15.3 42.0,16.9 42.9,27.1 43.2,27.4 43.9,26.6 44.4,26.1 44.9,26.6 45.0,26.8 45.7,27.7 46.0,27.3 46.9,18.5 47.0,17.5 47.6,12.9 48.0,14.6 48.9,25.3 49.2,26.0 49.9,22.2 50.0,21.6 50.6,19.3 51.0,20.5 51.9,26.7 52.0,26.7 52.9,21.6 53.5,20.0 53.9,21.6 54.0,22.1 54.8,26.2 55.0,25.7 55.9,20.2 56.1,20.1 56.9,22.8 57.1,23.1 57.9,14.2 58.0,12.8 58.6,4.2 59.0,6.9 59.9,24.1 60.0,25.2 60.9,30.0 61.3,30.2 61.9,29.1 62.0,28.8 62.9,20.6 63.0,19.7 63.6,15.4 64.0,17.6 64.9,26.2 65.3,27.0 65.9,26.5 66.4,26.6 66.9,25.5 67.0,25.1 67.9,17.1 68.2,16.1 68.9,20.8 69.0,21.4 69.5,23.5 70.0,22.0 70.5,21.2 71.0,21.8 71.9,15.1 72.5,11.2 72.9,14.3 73.0,15.3 73.9,24.2 74.0,24.3 74.9,24.7 75.2,24.9 75.9,22.0 76.0,21.6 76.5,19.4 77.0,20.7 77.9,25.6 78.1,25.7 78.9,25.2 79.0,25.2 79.9,22.3 80.5,20.3 80.9,22.0 81.0,22.6 81.9,28.1 82.1,28.4 82.9,25.5 83.0,24.9 83.9,13.8 84.2,12.6 84.9,17.5 85.0,18.3 85.9,24.1 86.0,24.0 86.9,18.6 87.0,17.8 87.8,11.4 88.0,11.6 88.9,19.3 89.0,19.8 89.9,22.9 90.0,23.3 90.9,26.9 91.0,27.1 91.9,29.5 92.0,29.8 92.6,31.0 93.0,29.9 93.9,20.6 94.0,19.6 94.6,14.4 95.0,16.5 95.9,26.3 96.2,27.4 96.9,22.8 97.0,21.9 97.9,14.2 98.0,14.3 98.9,19.4 99.0,19.8 99.9,22.2 100.0,22.2 100.9,22.5 101.0,22.6 101.9,23.8 102.1,23.9 102.9,20.3 103.0,19.7 103.9,12.9 104.0,12.9 104.9,20.4 105.0,21.2 105.9,26.4 106.0,26.3 106.9,24.8 107.0,24.8 107.9,26.3 108.4,27.0 108.9,26.2 109.0,26.0 109.9,23.6"/></svg>
+            <span><strong>镍的结构检索</strong><small>仅 G(r) + 元素 · 不提供结构</small></span>
+            <span aria-hidden="true">→</span>
+          </button>
+          <button type="button" data-quick-demo="ni-raw" data-optional="ni-raw" hidden>
+            <svg aria-hidden="true" viewBox="0 0 110 34"><polyline points="0.2,31.0 1.0,31.0 1.1,31.0 2.0,31.0 2.1,31.0 2.8,31.0 3.2,31.0 3.9,30.9 4.2,31.0 4.6,30.9 5.1,31.0 5.7,30.9 6.1,31.0 6.5,30.9 7.6,30.9 8.0,30.9 8.1,30.9 8.9,30.9 9.0,30.9 10.0,30.9 10.0,30.9 10.9,30.9 11.0,30.9 12.0,30.8 12.0,30.8 13.0,30.8 13.0,30.8 14.0,30.6 14.0,30.6 14.9,2.0 15.0,4.1 16.0,30.6 16.0,30.6 16.8,30.7 17.0,30.7 18.0,29.2 18.3,16.9 19.0,30.6 19.0,30.6 20.0,30.8 20.0,30.8 21.0,30.8 21.1,30.8 22.0,30.9 22.1,30.9 23.0,30.9 23.2,30.9 23.9,30.9 24.4,30.9 24.9,30.9 25.3,30.9 26.0,30.8 26.1,30.8 26.9,30.8 27.0,30.8 28.0,30.8 28.0,30.8 29.0,22.1 29.0,22.5 30.0,30.8 30.0,30.8 31.0,30.8 31.3,30.8 32.0,30.8 32.2,30.8 33.0,30.8 33.0,30.8 34.0,30.8 34.0,30.8 35.0,25.5 35.2,21.6 36.0,30.7 36.4,30.7 37.0,28.4 37.1,28.2 38.0,30.8 38.0,30.8 39.0,30.8 39.1,30.8 40.0,30.8 40.1,30.8 40.8,30.9 41.1,30.8 41.9,30.9 42.2,30.9 43.0,30.8 43.0,30.8 43.9,29.8 44.0,29.9 45.0,30.8 45.3,30.8 46.0,30.8 46.2,30.8 46.9,30.8 47.0,30.8 48.0,30.7 48.0,30.7 48.6,27.9 49.3,30.7 50.0,28.2 50.0,28.2 51.0,30.8 51.0,30.8 52.0,30.8 52.0,30.8 52.9,30.8 53.2,30.8 53.9,30.8 54.0,30.8 55.0,30.7 55.5,29.1 56.0,30.7 56.0,30.8 56.9,30.8 57.0,30.8 57.8,30.8 58.0,30.8 59.0,30.7 59.4,29.1 60.0,30.8 60.0,30.8 61.0,30.9 61.0,30.9 61.8,30.9 62.0,30.9 62.8,30.9 63.1,30.9 63.3,30.9 64.1,30.9 65.0,30.8 65.0,30.8 65.6,30.4 66.0,30.8 66.6,30.8 67.0,30.8 68.0,30.8 68.0,30.8 69.0,29.5 69.0,29.4 69.6,30.7 70.1,30.0 71.0,30.8 71.0,30.8 72.0,30.8 72.1,30.8 73.0,30.9 73.0,30.9 74.0,30.8 74.4,30.4 75.0,30.8 75.0,30.8 75.9,30.9 76.0,30.9 77.0,30.8 77.0,30.8 77.5,30.4 78.6,30.5 79.0,30.8 79.0,30.8 80.0,30.9 80.2,30.9 80.9,30.9 81.2,30.9 82.0,30.9 82.5,30.8 83.0,30.9 83.2,30.9 84.0,30.9 84.0,30.9 85.0,30.6 85.3,30.3 85.8,30.8 86.3,30.6 87.0,30.8 87.0,30.8 87.8,30.9 88.3,30.9 88.9,30.8 89.0,30.8 90.0,30.4 90.0,30.4 90.9,30.8 91.3,30.8 92.0,30.8 92.0,30.8 92.8,30.3 93.0,30.5 94.0,30.9 94.0,30.9 94.9,30.9 95.0,30.9 95.8,30.9 96.4,30.9 97.0,30.8 97.2,30.8 98.0,30.9 98.0,30.9 99.0,30.9 99.0,30.9 99.8,30.7 100.6,30.6 101.0,30.8 101.0,30.8 101.9,30.9 102.2,30.9 103.0,30.9 103.0,30.9 103.9,30.7 104.0,30.7 104.9,30.9 105.3,30.9 106.0,30.8 106.4,30.6 106.9,30.8 107.1,30.8 108.0,30.9 108.0,30.8 108.7,30.9 109.1,30.9 110.0,30.8"/></svg>
+            <span><strong>镍粉</strong><small>一维强度 + 本底 · 总散射归约</small></span>
+            <span aria-hidden="true">→</span>
+          </button>
+          <button type="button" data-quick-demo="oxide-mixture" data-optional="oxide-mixture" hidden>
+            <svg aria-hidden="true" viewBox="0 0 110 34"><polyline points="0.0,24.3 0.8,24.6 1.0,24.6 1.9,24.9 2.0,25.0 2.9,25.3 3.0,25.3 3.9,24.5 4.0,24.2 4.9,21.9 5.2,21.6 5.8,22.0 6.0,22.0 6.9,20.1 7.0,19.5 7.6,18.4 8.0,19.3 8.9,22.6 9.0,22.9 9.9,24.0 10.0,24.2 10.9,25.5 11.0,25.7 11.8,26.1 12.0,26.1 12.9,26.3 13.0,26.4 13.9,27.0 14.4,27.7 14.9,27.1 15.0,26.7 15.9,23.4 16.1,23.3 16.7,23.6 17.0,23.5 17.8,22.4 18.0,22.1 18.9,14.7 19.0,12.3 19.9,2.0 20.0,2.5 20.9,15.0 21.0,16.9 21.9,20.6 22.0,20.7 22.9,22.7 23.0,23.1 23.8,24.5 24.0,24.7 24.9,26.5 25.3,27.1 25.9,25.8 26.0,25.0 26.9,17.0 27.0,15.8 27.6,13.6 28.0,14.6 28.8,19.4 29.0,20.5 29.9,27.0 30.0,27.9 30.7,30.3 31.0,29.9 31.9,25.6 32.0,24.9 32.9,23.2 33.0,22.9 33.9,16.7 34.0,15.1 34.8,9.4 35.0,9.4 35.9,17.0 36.0,18.9 36.9,27.1 37.1,27.7 37.9,25.5 38.0,24.8 38.9,22.6 39.0,22.7 39.9,26.2 40.0,26.8 40.5,27.6 41.0,27.0 41.7,25.5 42.0,25.8 42.9,27.5 43.0,27.4 43.9,23.7 44.0,22.9 44.7,20.8 45.3,21.1 45.9,19.8 46.0,19.1 46.8,15.2 47.1,14.7 47.9,15.2 48.0,15.2 48.6,14.6 49.0,15.1 49.9,17.5 50.0,17.4 50.7,16.3 51.0,17.0 51.9,24.5 52.0,25.6 52.7,27.7 53.0,27.3 53.9,25.4 54.0,25.5 54.6,26.1 55.0,25.5 55.9,20.2 56.0,19.3 56.9,15.0 57.3,14.2 57.8,15.5 58.0,16.4 58.9,24.7 59.3,26.3 59.9,24.4 60.0,23.7 60.7,22.0 61.3,22.2 61.9,21.9 62.1,21.7 62.9,23.3 63.0,24.1 63.8,28.6 64.0,29.4 64.7,31.0 65.0,30.6 65.9,26.4 66.0,25.4 66.9,18.3 67.0,17.4 67.4,16.0 68.0,18.2 68.9,24.3 69.2,24.9 69.8,23.1 70.0,22.4 70.7,20.1 71.4,20.6 71.9,20.0 72.0,19.4 72.9,14.4 73.3,13.5 73.9,15.9 74.0,17.1 74.9,24.2 75.2,24.8 75.8,23.3 76.0,22.7 76.9,20.7 77.0,20.5 77.9,17.5 78.1,17.1 78.9,20.2 79.0,21.4 79.9,27.1 80.0,27.2 80.9,22.8 81.0,21.8 81.8,19.0 82.0,19.0 82.9,21.1 83.0,21.6 83.9,26.1 84.0,27.1 84.9,30.4 85.0,30.3 85.9,27.1 86.0,26.4 86.8,22.7 87.0,22.1 87.7,20.1 88.0,20.3 88.9,24.1 89.0,24.8 89.4,25.9 90.0,24.2 90.9,18.3 91.3,17.1 91.9,18.1 92.0,18.7 92.8,21.4 93.0,21.8 93.6,22.7 94.0,22.4 94.7,21.6 95.0,21.7 95.9,22.8 96.0,22.7 96.9,21.0 97.0,20.7 97.9,19.5 98.0,19.1 98.8,15.9 99.0,15.1 99.9,12.3 100.0,12.4 100.9,15.4 101.0,16.1 101.9,19.7 102.0,20.3 102.9,26.3 103.0,27.4 103.7,30.1 104.0,29.5 104.8,26.1 105.3,25.3 105.9,26.4 106.0,26.8 106.9,29.6 107.0,30.1 107.4,31.0 108.0,29.6 108.9,23.2 109.3,22.1 109.9,23.4"/></svg>
+            <span><strong>氧化物混合样</strong><small>G(r) · 单相与双相比较</small></span>
+            <span aria-hidden="true">→</span>
+          </button>
+          <button type="button" data-quick-demo="gr-phosphate-glass" data-optional="gr-phosphate-glass" hidden>
+            <svg aria-hidden="true" viewBox="0 0 110 34"><polyline points="0.0,23.9 0.9,22.6 1.3,22.1 1.9,25.2 2.5,28.9 2.9,25.4 3.0,23.9 3.9,2.0 4.0,2.0 4.9,22.6 5.0,24.1 5.5,28.4 6.4,26.5 6.9,28.1 7.4,29.2 7.9,27.3 8.0,26.9 8.9,24.0 9.0,24.0 9.9,20.4 10.0,20.0 10.9,17.8 11.1,17.8 11.9,23.1 12.0,24.3 12.6,31.0 13.0,28.1 13.7,21.1 14.0,22.0 14.9,24.4 15.0,24.4 15.9,27.0 16.0,27.0 16.9,23.9 17.0,23.7 17.9,18.6 18.0,17.9 18.6,14.4 19.0,16.2 19.9,19.0 20.0,19.0 20.9,23.0 21.2,23.8 21.9,21.5 22.2,21.2 22.9,23.0 23.1,23.2 23.9,21.8 24.0,21.8 24.9,21.0 25.1,21.0 25.8,22.1 26.0,21.8 26.8,17.8 27.0,18.6 27.6,23.5 28.0,21.6 28.5,18.3 29.0,22.5 29.4,26.5 30.3,20.5 30.9,25.8 31.1,26.3 31.9,20.8 32.0,20.8 32.7,24.5 33.0,23.2 33.5,20.3 34.4,23.8 34.9,21.2 35.1,20.9 35.9,24.3 36.0,23.9 36.6,20.3 37.0,22.1 37.6,26.2 38.0,23.0 38.4,20.2 39.4,24.4 39.9,22.5 40.0,22.2 40.9,20.9 41.0,21.0 41.9,22.9 42.0,22.8 42.8,19.9 43.0,20.0 43.7,22.2 44.0,21.8 44.5,20.8 45.0,21.9 45.9,22.6 46.5,23.2 46.9,22.4 47.4,21.4 47.9,22.5 48.4,23.6 48.9,22.5 49.0,22.3 49.6,21.5 50.0,21.8 50.8,23.1 51.0,22.9 51.7,20.6 52.0,21.3 52.6,24.0 53.0,22.7 53.5,21.1 54.3,23.4 54.9,21.2 55.1,21.0 55.9,22.7 56.5,21.9 56.9,22.9 57.1,23.4 57.9,20.1 58.0,20.1 58.8,24.6 59.0,23.9 59.6,19.3 60.0,21.4 60.5,25.6 61.4,18.5 61.9,24.0 62.2,25.5 62.9,20.9 63.1,20.5 63.9,23.7 64.0,23.3 64.6,20.8 65.4,23.3 65.9,21.7 66.2,21.0 66.9,23.1 67.2,23.4 67.9,21.9 68.4,21.2 68.9,22.2 69.4,23.9 69.9,21.9 70.4,20.0 70.9,22.6 71.3,24.3 71.9,20.6 72.1,20.2 72.9,24.1 73.0,24.0 73.8,21.0 74.0,21.4 74.5,23.1 75.3,21.0 75.9,22.7 76.1,22.8 76.8,21.7 77.5,23.2 77.9,21.9 78.3,21.1 78.9,23.1 79.1,23.3 79.9,21.1 80.0,21.3 80.6,23.7 81.5,20.4 81.9,22.3 82.3,23.8 82.9,21.2 83.1,21.0 83.9,23.5 84.0,23.3 84.7,21.0 85.0,21.8 85.5,23.3 86.3,21.4 86.9,22.8 87.1,22.9 87.9,21.5 88.0,21.6 88.8,22.8 89.0,22.7 89.9,22.0 90.3,21.9 90.9,22.4 91.2,22.7 91.9,21.7 92.1,21.7 92.9,22.8 93.0,22.7 93.7,21.5 94.0,22.0 94.6,23.3 95.5,21.4 95.9,22.3 96.3,22.8 96.9,21.5 97.1,21.2 97.9,22.8 98.2,23.1 98.9,22.0 99.3,21.5 99.9,22.7 100.2,23.2 100.9,21.5 101.1,21.4 101.9,23.0 102.0,23.0 102.9,21.4 103.0,21.6 103.6,22.7 104.4,21.8 104.9,22.5 105.1,22.7 105.9,21.7 106.0,21.7 106.8,22.7 107.0,22.6 107.9,21.5 108.0,21.5 108.9,23.1 109.1,23.3 109.9,21.1"/></svg>
+            <span><strong>磷酸盐玻璃</strong><small>G(r) · 结构检索</small></span>
+            <span aria-hidden="true">→</span>
+          </button>
+          <button type="button" data-quick-demo="sequence">
+            <svg aria-hidden="true" viewBox="0 0 110 34"><polyline points="0.0,23.9 0.9,23.6 1.2,23.6 1.9,23.6 2.0,23.6 2.9,24.3 3.0,24.3 3.4,24.5 4.4,24.2 4.9,24.4 5.0,24.4 5.9,24.6 6.0,24.6 6.9,25.3 7.1,25.3 7.7,25.1 8.6,25.9 8.9,25.3 9.0,24.9 9.9,14.9 10.3,13.3 10.9,18.9 11.0,19.8 11.8,25.4 12.0,25.1 12.9,22.4 13.0,22.5 13.9,25.0 14.0,25.2 14.7,26.1 15.0,25.8 15.9,19.9 16.0,19.3 16.7,16.3 17.0,17.0 17.9,22.3 18.2,22.7 18.9,21.5 19.0,21.4 19.4,21.1 20.0,21.1 20.9,17.1 21.4,15.9 21.9,18.5 22.0,19.1 22.9,25.7 23.0,26.0 23.4,26.5 24.0,26.2 24.9,24.9 25.0,24.6 25.9,20.1 26.2,19.5 26.9,22.0 27.0,22.4 27.9,27.2 28.0,27.4 28.5,27.7 29.0,27.4 29.9,24.9 30.0,24.6 30.9,19.5 31.0,19.2 31.8,17.7 32.0,17.9 32.9,21.2 33.0,21.5 33.9,25.0 34.0,25.2 34.6,26.2 35.0,25.8 35.9,22.4 36.5,21.5 36.9,22.2 37.0,22.4 37.9,25.4 38.2,25.7 38.9,22.9 39.0,22.3 39.9,14.5 40.3,13.4 40.9,14.9 41.0,15.0 41.4,15.5 42.0,15.5 42.9,20.9 43.0,21.5 43.9,26.4 44.0,26.3 44.9,22.8 45.4,22.0 45.9,23.4 46.0,23.8 46.9,28.9 47.2,29.3 47.9,27.5 48.0,27.1 48.9,21.8 49.0,21.5 49.5,20.4 50.0,21.6 50.9,26.9 51.0,27.4 51.6,29.1 52.0,28.1 52.9,24.8 53.1,24.7 53.9,25.9 54.0,25.9 54.9,20.9 55.0,20.1 55.9,7.1 56.0,6.2 56.6,2.0 57.0,4.0 57.9,19.5 58.0,20.6 58.9,27.7 59.0,27.9 59.9,30.4 60.1,30.5 60.9,27.7 61.0,27.3 61.9,23.9 62.0,23.9 62.9,25.5 63.4,26.3 63.9,25.4 64.0,25.2 64.9,21.6 65.4,20.9 65.9,21.5 66.3,21.8 66.9,20.1 67.0,19.7 67.9,14.2 68.1,13.9 68.9,19.1 69.0,19.9 69.9,27.6 70.3,28.2 70.9,27.5 71.0,27.4 71.9,24.8 72.0,24.5 72.9,18.1 73.3,17.1 73.9,19.7 74.0,20.3 74.9,29.1 75.0,29.5 75.5,31.0 76.0,30.0 76.9,24.3 77.0,23.7 77.9,15.0 78.0,14.4 78.7,11.2 79.0,12.1 79.9,21.9 80.0,22.7 80.9,28.6 81.1,28.7 81.9,25.7 82.0,25.1 82.9,16.9 83.2,16.2 83.9,19.6 84.0,20.2 84.9,25.6 85.0,25.9 85.6,27.6 86.0,27.0 86.9,19.2 87.0,18.5 87.7,15.2 88.0,16.0 88.9,23.5 89.0,24.0 89.9,26.9 90.0,26.8 90.9,23.6 91.0,23.2 91.7,20.5 92.0,21.1 92.9,26.1 93.2,26.6 93.9,25.0 94.0,24.7 94.9,21.2 95.0,20.9 95.8,18.9 96.0,19.0 96.9,23.2 97.0,23.6 97.9,27.8 98.1,27.9 98.9,24.5 99.0,23.9 99.9,18.3 100.0,18.2 100.9,22.4 101.0,22.9 101.8,25.4 102.0,25.0 102.9,17.0 103.0,16.2 103.7,11.5 104.0,12.2 104.9,19.7 105.0,20.4 105.9,25.8 106.0,25.9 106.9,27.0 107.0,27.1 107.9,27.7 108.0,27.7 108.9,26.4 109.0,26.2 109.9,21.3"/></svg>
+            <span><strong>SrFe₂As₂</strong><small>17 帧变温序列 · 变化追踪</small></span>
+            <span aria-hidden="true">→</span>
+          </button>
+        </section>
+      </div>
+      <div id="quick-progress" class="quick-progress" hidden>
+        <p id="quick-status" role="status" aria-live="polite"></p>
+        <ol id="quick-steps" aria-label="分析步骤"></ol>
+        <div id="quick-pair-roles" class="quick-views" hidden></div>
+        <div id="quick-views" class="quick-views" aria-label="查看本次分析结果" hidden></div>
+      </div>
+    </section>
+    <section id="analysis-report" class="analysis-report" aria-label="本次一键分析报告" hidden></section>
+    <details id="quick-advanced" class="quick-advanced">
+      <summary>高级参数与独立模块</summary>
+      <nav class="toolstrip" aria-label="工作模式和示例">
+        <div class="mode-switch" aria-label="工作模式">
+          <button type="button" id="mode-search" aria-pressed="true">已有 G(r) · 单相检索</button>
+          <button type="button" id="mode-mixture" aria-pressed="false">单相与双相比较</button>
+          <button type="button" id="mode-imaging" aria-pressed="false">二维标定与积分</button>
+          <button type="button" id="mode-reduce" aria-pressed="false">总散射归约</button>
+          <button type="button" id="mode-fit" aria-pressed="false">结构拟合</button>
+        </div>
+        <button type="button" id="demo-open" class="secondary">加载示例</button>
+      </nav>
+    </details>
+
+    <dialog id="demo-dialog" aria-labelledby="demo-title">
+      <div class="demo-header">
+        <div>
+          <h2 id="demo-title">加载示例</h2>
+          <p class="section-help">载入数据与随附条件。调整参数后，点运行开始分析。</p>
+        </div>
+        <form method="dialog"><button type="submit" class="secondary" id="demo-close" aria-label="关闭示例">关闭</button></form>
+      </div>
+      <div class="demo-body">
+        <section class="demo-section" aria-labelledby="demo-gr">
+          <div class="demo-group-head">
+            <h3 id="demo-gr">实空间曲线</h3>
+            <label for="demo-gr-mode">G(r) 载入到
+              <select id="demo-gr-mode">
+                <option value="search">单相检索</option>
+                <option value="mixture">单相与双相比较</option>
+              </select>
+            </label>
+          </div>
+          <button type="button" class="demo-item" data-example="gr-ni" data-gr-example>
+            <strong>金属镍 · G(r)</strong><span>实验曲线与元素 · 不提供结构模型</span>
+          </button>
+          <button type="button" class="demo-item" data-example="gr-cu2o" data-optional="gr-cu2o" hidden data-gr-example>
+            <strong>氧化亚铜 · G(r)</strong><span>单份实测曲线 · Cu、O · 0–60 Å</span>
+          </button>
+          <button type="button" class="demo-item" data-example="gr-phosphate-glass" data-optional="gr-phosphate-glass" hidden data-gr-example>
+            <strong>磷酸盐玻璃 · G(r)</strong><span>单份实测曲线 · Ca、Na、O、P · 0–60 Å</span>
+          </button>
+          <button type="button" class="demo-item" data-example="oxide-mixture" data-optional="oxide-mixture" hidden>
+            <strong>氧化物混合样 · GudrunX d(r)</strong><span>单份实测曲线 · Mo、O、Sn · 前往单相与双相比较</span>
+          </button>
+        </section>
+        <section class="demo-section" aria-labelledby="demo-raw">
+          <h3 id="demo-raw">一维原始强度</h3>
+          <button type="button" class="demo-item" data-example="ni-raw" data-optional="ni-raw" hidden>
+            <strong>镍样品与毛细管本底</strong><span>两份 2θ–I 文件 · 前往总散射归约</span>
+          </button>
+          <button type="button" class="demo-item" data-example="glass">
+            <strong>硅玻璃样品与本底</strong><span>两份 Q–I 文件 · 前往总散射归约</span>
+          </button>
+        </section>
+        <section class="demo-section" aria-labelledby="demo-projects">
+          <h3 id="demo-projects">二维探测器与结构文件</h3>
+          <button type="button" class="demo-item" data-example="esrf-lab6">
+            <strong>LaB₆ · ESRF 二维标样</strong><span>原始 EDF 探测器图像 · 前往二维标定与积分</span>
+          </button>
+          <button type="button" class="demo-item" data-example="ni">
+            <strong>镍 · G(r) 与结构模型</strong><span>实测曲线与 PDFfit 结构文件 · 前往结构拟合</span>
+          </button>
+        </section>
+        <section class="demo-section" aria-labelledby="demo-sequence">
+          <h3 id="demo-sequence">实验序列</h3>
+          <a href="/sequence?demo=srfe" target="_blank" rel="noopener" class="demo-item">
+            <strong>SrFe₂As₂ · 17 帧变温序列</strong><span>帧表与实验曲线 · 前往整组序列分析</span>
+          </a>
+        </section>
+        <details class="demo-section demo-negative" data-optional="duplicate" hidden>
+          <summary>检查异常输入</summary>
+          <button type="button" class="demo-item" data-example="duplicate">
+            <strong>样品与本底重复</strong><span>两份内容相同的文件 · 前往总散射归约</span>
+          </button>
+        </details>
+      </div>
+      <p id="demo-status" class="status" role="status" hidden></p>
+    </dialog>
+
+    <div id="imaging-workspace" class="layout work-surface" hidden>
+      <aside class="panel imaging-panel">
+        <div class="panel-section">
+          <h2>探测器文件</h2>
+          <label class="field">样品图像<input id="i-image" type="file" accept=".tif,.tiff,.edf,.h5,.hdf5,.nxs"></label>
+          <label class="field">标样图像<input id="i-calibrant-image" type="file" accept=".tif,.tiff,.edf,.h5,.hdf5,.nxs"></label>
+          <label class="field">本底图像<input id="i-background" type="file"></label>
+          <div id="i-auto-setup" class="gr-import" aria-live="polite">上传同次采集的原图，匹配到已核对的条件后自动标定和积分。</div>
+        </div>
+        <div class="panel-section">
+          <details id="i-advanced" class="image-settings-details">
+            <summary>高级参数</summary>
+            <label class="field checkbox"><input id="i-auto-run" type="checkbox" checked><span>匹配采集条件后自动运行</span></label>
+            <label class="field">掩膜（非零排除，0 保留）<input id="i-mask" type="file"></label>
+            <label class="field">复用几何（PONI 或几何 JSON）<input id="i-geometry" type="file" accept=".poni,.json"></label>
+            <p id="geometry-label" class="section-help">尚未选择几何。</p>
+            <h3>读取设置</h3>
+            <div id="image-reader-fields" class="config-fields"></div>
+            <h3>标定设置</h3>
+            <div id="image-calibration-fields" class="config-fields"></div>
+            <p class="section-help">预览后可在图上补选指定环的点。像素坐标从零起算。</p>
+            <div class="button-row"><label class="field">图上取点<select id="i-pick"><option value="ring">补选环点</option><option value="center">设置初始束心</option></select></label><label class="field">环序号（从 0 起）<input id="i-ring" type="number" min="0" step="1" value="0"></label><button id="i-undo" class="secondary" type="button">撤回环点</button></div>
+            <h3>积分设置</h3>
+            <div id="image-integration-fields" class="config-fields"></div>
+            <label class="field">背景几何依据<select id="i-same"><option value="">有背景时请选择</option><option value="experiment_record">已从采集记录核对波长、探测器位置、方向和像素布局</option><option value="exploratory">缺少独立几何记录，仅作探索性对照</option></select></label>
+          </details>
+          <div class="button-row imaging-manual-actions">
+            <button type="button" id="i-preview" class="secondary">预览原图</button>
+            <button id="i-calibrate" class="secondary" type="button">手动标定</button>
+            <button id="i-integrate" class="secondary" type="button">手动积分</button>
+          </div>
+        </div>
+      </aside>
+      <section class="panel imaging-results">
+        <div class="panel-section">
+          <h2>二维结果</h2>
+          <p id="image-status" class="section-help" role="status" aria-live="polite"></p>
+          <div id="image-stage-summary" class="imaging-stage-summary" aria-label="二维处理进度"></div>
+          <figure id="image-preview-figure" class="imaging-preview" hidden>
+            <canvas id="image-canvas" hidden aria-label="探测器图像与标定环"></canvas>
+            <figcaption id="image-preview-caption"></figcaption>
+          </figure>
+          <div id="image-actions" class="button-row"></div>
+          <div id="image-output"></div>
+        </div>
+      </section>
+    </div>
+    <div class="layout work-surface" id="curve-workspace">
+      <aside class="panel input-panel" aria-label="输入与运行设置">
+        <form id="run-form">
+          <div class="panel-section">
+            <h2>输入文件</h2>
+            <p id="input-description" class="section-help"></p>
+            <div id="file-controls" class="file-controls"></div>
+            <p id="provenance" class="provenance" hidden></p>
+          </div>
+
+          <div class="panel-section">
+            <h2 id="parameter-title">运行参数</h2>
+            <p id="config-hint" class="section-help"></p>
+            <div id="reduction-setup-summary" class="reduction-setup-summary gr-import" hidden></div>
+            <div id="config-fields" class="config-fields"></div>
+            <details id="advanced-settings" class="config-advanced" hidden>
+              <summary>高级参数</summary>
+              <div id="advanced-fields" class="config-fields"></div>
+            </details>
+          </div>
+
+          <div class="run-controls">
+            <p id="input-readiness" class="section-help" role="status"></p>
+            <button type="submit" id="run-button" class="primary">运行归约</button>
+            <button type="submit" id="analyze-button" class="secondary">归约并检索单相</button>
+          </div>
+        </form>
+      </aside>
+
+      <section class="panel result-panel" aria-labelledby="result-title">
+        <div class="panel-section result-header">
+          <h2 id="result-title">单相候选比较</h2>
+          <p id="run-engine" class="section-help" hidden></p>
+          <p id="stale-results" class="notice" hidden>输入或参数已更改。当前显示和导出的是上次成功运行的结果。</p>
+          <p id="result-inputs" class="section-help" hidden></p>
+          <div id="result-overview" hidden></div>
+          <div id="candidate-selection" hidden></div>
+          <div id="candidate-exports" class="button-row output-actions" aria-label="导出本次结果" hidden></div>
+          <div id="run-exports" class="button-row output-actions" aria-label="导出本次结果" hidden></div>
+        </div>
+        <div id="status" class="status" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+        <div id="empty-state" class="empty-state">
+          <p>载入实验文件或示例，确认条件后运行分析。</p>
+        </div>
+        <div id="result-content" hidden>
+          <section id="rank-panel" class="panel-section" aria-label="候选与证据" hidden></section>
+          <div class="panel-section">
+            <ul id="warnings" class="warning-list" aria-label="运行提示" hidden></ul>
+            <details id="metrics-details" class="settings">
+              <summary>数值与质量诊断</summary>
+              <dl id="summary" class="summary-grid"></dl>
+            </details>
+          </div>
+          <div id="charts" class="chart-list"></div>
+          <details id="settings-details" class="panel-section settings" hidden>
+            <summary>本次运行参数</summary>
+            <dl id="run-settings" class="summary-grid"></dl>
+          </details>
+          <section id="compare-section" class="panel-section" aria-labelledby="compare-title">
+            <h3 id="compare-title">单参数对照</h3>
+            <p class="section-help">以上次成功运行为基线，每次只修改一项。</p>
+            <form id="compare-form" class="compare-form">
+              <label class="field" for="variant-type"><span>修改项</span><select id="variant-type" required></select></label>
+              <div id="variant-fields" class="variant-fields"></div>
+              <button type="submit" id="compare-button" class="secondary">运行对照</button>
+            </form>
+            <div id="compare-status" class="status compare-status" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+            <div id="comparison-output" hidden>
+              <p id="comparison-caption" class="comparison-caption"></p>
+              <a class="chart-link" href="#charts">查看叠加曲线</a>
+              <section id="peak-comparison" class="peak-comparison" hidden aria-labelledby="peak-title">
+                <h4 id="peak-title">指定 r 区间比较峰位</h4>
+                <div class="peak-window">
+                  <label class="field" for="peak-rmin"><span>下限（Å）</span><input id="peak-rmin" type="number" min="0" step="any"></label>
+                  <label class="field" for="peak-rmax"><span>上限（Å）</span><input id="peak-rmax" type="number" min="0" step="any"></label>
+                </div>
+                <p id="peak-message" class="section-help" role="status"></p>
+                <div id="peak-metrics" class="comparison-metrics"></div>
+              </section>
+              <div id="comparison-metrics" class="comparison-metrics"></div>
+              <ul id="comparison-warnings" class="warning-list" aria-label="对照运行提示" hidden></ul>
+            </div>
+          </section>
+        </div>
+      </section>
+    </div>
+  </main>
+  <footer class="build-info">Paira · 0.5.3</footer>
+</body>
+</html>

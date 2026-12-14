@@ -1,0 +1,7 @@
+# Python 3.12. PDFfit2 may need the GSL headers and a C++ compiler.
+numpy==1.26.4
+scipy==1.17.1
+diffpy.structure==3.4.0
+diffpy.pdffit2==1.6.0
+glassure==2.2.1
+PyCifRW==5.0.1

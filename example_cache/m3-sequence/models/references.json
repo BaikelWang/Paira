@@ -1,0 +1,24 @@
+{
+  "orthorhombic": {
+    "file": "srfe_orthorhombic.cif",
+    "source_url": "https://arxiv.org/pdf/0806.4782v2#page=10",
+    "doi": "10.1088/0953-8984/20/45/452201",
+    "temperature_K": 90,
+    "spacegroup": "F m m m",
+    "spacegroup_number": 69,
+    "sha256": "dadd601e2c795aaa857fb09cbcb245c69cd5651bab3559de9564414c82bc4d97",
+    "table": 2,
+    "notes": "Tegel et al., arXiv:0806.4782v2, Table 2, SrFe2As2 at 90 K. Independent measured average structure. Full reported sites, thermal factors and lattice metrics are template parameters. Sample, temperature and fit freedom differ from the Chapter 7 G(r) series. Numerical parameters newly transcribed, no ICSD CIF content used."
+  },
+  "tetragonal": {
+    "file": "srfe_tetragonal.cif",
+    "source_url": "https://arxiv.org/pdf/0806.4782v2#page=11",
+    "doi": "10.1088/0953-8984/20/45/452201",
+    "temperature_K": 297,
+    "spacegroup": "I 4/m m m",
+    "spacegroup_number": 139,
+    "sha256": "4ca26aaa03f453ab01df6400ca86aca7e65762c92dba7df2f1db3f7edc465e10",
+    "table": 3,
+    "notes": "Tegel et al., arXiv:0806.4782v2, Table 3, SrFe2As2 at 297 K. Independent measured average structure. Full reported sites, thermal factors and lattice metrics are template parameters. Sample, temperature and fit freedom differ from the Chapter 7 G(r) series. Numerical parameters newly transcribed, no ICSD CIF content used."
+  }
+}

@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>整组序列分析 · Paira</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/sequence.css">
+  <link rel="stylesheet" href="/static/report.css">
+  <script src="/static/report.js" defer></script>
+  <script src="/static/sequence.js" defer></script>
+</head>
+<body class="sequence-page">
+  <header class="topbar"><div class="topbar-inner">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span><div><h1>Paira</h1><p>总散射分析</p></div></div>
+    <a class="secondary file-label seq-return" href="/">← 返回工作台</a>
+  </div></header>
+  <main class="workbench">
+    <div class="seq-title">
+      <div><p class="kicker">TEMPERATURE &amp; TIME SERIES</p><h2>整组序列分析</h2><p class="section-help">按采集顺序比较各帧，查看热图和变化区间。</p></div>
+      <div class="seq-title-actions">
+        <button type="button" class="secondary" id="jump-results" hidden>查看结果</button>
+        <button type="button" class="secondary" id="example">载入 SrFe₂As₂ · 17 帧</button>
+      </div>
+    </div>
+    <section id="analysis-report" class="analysis-report" aria-label="序列分析报告" hidden></section>
+    <div class="seq-layout">
+      <div class="seq-stack" aria-label="数据与计算">
+        <section class="panel panel-section" aria-labelledby="import-heading">
+          <h3 id="import-heading">导入实验数据</h3>
+          <div class="seq-file seq-primary-file" id="source-card">
+            <div class="seq-file-head"><label for="sources">实验文件</label><label class="file-label" for="sources">上传整组</label></div>
+            <input class="visually-hidden" type="file" id="sources" multiple aria-describedby="source-meta">
+            <p class="section-help" id="source-meta">多选 G(r) 文件。有采集顺序和共同条件时直接运行。</p>
+          </div>
+          <details class="seq-disclosure" id="manifest-options">
+            <summary>帧表、原图和归约配方</summary>
+            <div class="seq-file">
+              <div class="seq-file-head"><label for="manifest">帧表或项目</label><label class="file-label" for="manifest">选择 JSON</label></div>
+              <input class="visually-hidden" type="file" id="manifest" accept=".json,application/json" aria-describedby="manifest-meta">
+              <p class="section-help" id="manifest-meta">使用帧表登记顺序、单位和处理配方。支持一维强度或带标定几何的二维原图。</p>
+            </div>
+            <div class="seq-actions">
+              <button type="button" class="secondary" id="template">一维帧表</button>
+              <button type="button" class="secondary" id="image-template">二维帧表</button>
+            </div>
+          </details>
+          <p id="preview" class="seq-summary" role="status">等待上传实验数据。</p>
+          <details class="seq-disclosure" id="import-details" hidden>
+            <summary>核对帧清单与文件预览</summary>
+            <div class="seq-scroll seq-import-scroll" tabindex="0" role="region" aria-label="导入帧清单">
+              <table><thead><tr><th>序号</th><th>帧与文件</th><th>状态</th></tr></thead><tbody id="input-rows"></tbody></table>
+            </div>
+            <div class="seq-input-preview" id="input-preview" hidden>
+              <p id="input-selected"></p><pre id="input-text" tabindex="0"></pre>
+            </div>
+          </details>
+        </section>
+        <section class="panel panel-section" aria-labelledby="settings-heading">
+          <h3 id="settings-heading">分析设置</h3>
+          <div id="setup-summary" class="seq-setup-summary" hidden></div>
+          <details class="seq-disclosure" id="advanced-settings">
+            <summary>高级参数</summary>
+            <div class="seq-fields">
+              <label class="field wide"><span>元素</span><input id="elements" type="text" placeholder="如 Sr,Fe,As" required maxlength="128" aria-describedby="required-note"></label>
+              <label class="field wide"><span>候选模型</span><select id="models"><option value="catalog">冻结结构库 · 按元素检索</option><option value="srfe_tutorial">SrFe₂As₂ · 两个文献结构</option></select></label>
+              <label class="field"><span>r 下限（Å）</span><input id="rmin" type="number" min="0" max="59" step="any" value="2" required aria-describedby="required-note"></label>
+              <label class="field"><span>r 上限（Å）</span><input id="rmax" type="number" min="0.5" max="60" step="any" value="15" required aria-describedby="required-note"></label>
+              <label class="field"><span>Q<sub>max</sub>（1/Å）</span><input id="qmax" type="number" value="0" min="0" max="60" step="any" required></label>
+              <label class="field"><span>Q<sub>damp</sub>（1/Å）</span><input id="qdamp" type="number" value="0" min="0" max="0.4" step="any" required></label>
+              <label class="field"><span>Q<sub>broad</sub>（1/Å）</span><input id="qbroad" type="number" value="0" min="0" max="0.4" step="any" required></label>
+              <label class="field"><span>δ₂（Å²）</span><input id="delta2" type="number" value="0" min="0" max="15" step="any" required></label>
+            </div>
+            <p class="section-help" id="required-note">拟合区间须在各帧的共同实测范围内。</p>
+            <p class="section-help" id="q-note">Q<sub>max</sub> 为 0 时，模型不额外施加 Q 截断。优先使用实验标定参数。</p>
+            <label class="seq-auto-option"><input type="checkbox" id="auto-run" checked>上传后自动运行</label>
+          </details>
+        </section>
+        <section class="panel panel-section seq-run" aria-labelledby="run-heading">
+          <h3 id="run-heading">运行与导出</h3>
+          <p class="section-help" id="readiness" role="status">请先载入帧表和实验文件。</p>
+          <button type="button" class="primary" id="run" aria-describedby="readiness" disabled>运行整组</button>
+          <div class="seq-task">
+            <p class="section-help" id="state" role="status">尚无任务。</p>
+            <progress id="progress" aria-label="已处理帧数（含缺帧）" hidden></progress>
+            <p class="section-help" id="job-recipe" hidden></p>
+            <div class="seq-actions" id="job-actions" hidden>
+              <button type="button" class="secondary" id="cancel" disabled>取消排队帧</button>
+              <button type="button" class="secondary" id="resume" disabled>恢复或重试</button>
+            </div>
+          </div>
+          <div class="seq-export" id="exports" hidden>
+            <a id="download" class="file-label" hidden>下载结果 ZIP</a>
+            <a id="qa-report" class="file-label" hidden>核查任务 JSON</a>
+            <p class="section-help" id="zip-note" hidden>包含帧表 CSV、项目 JSON、区间报告和逐帧诊断。</p>
+          </div>
+          <p class="seq-error" id="error" role="alert"></p>
+        </section>
+      </div>
+      <div class="seq-stack" id="results">
+        <section class="panel panel-section" aria-labelledby="heat-heading">
+          <div class="seq-charthead">
+            <h3 id="heat-heading" tabindex="-1">实验 G(r) 热图</h3>
+            <div class="seq-chart-options">
+              <select id="heat-mode" aria-label="热图信号" disabled><option value="raw">实验 G(r)</option><option value="diff">相对首个有效帧的 ΔG(r)</option></select>
+              <select id="heat-range" aria-label="热图 r 范围" disabled><option value="fit">拟合区间</option><option value="full">共同实测全程</option></select>
+            </div>
+          </div>
+          <div class="seq-plot"><canvas id="heat" role="img" aria-label="按采集序号绘制的 G(r) 热图" hidden></canvas><p class="seq-empty" id="heat-empty">整组计算后显示热图。</p></div>
+          <div class="seq-heat-scale" hidden id="heat-scale"><span class="seq-gradient" aria-hidden="true"></span><span id="limits"></span></div>
+          <p class="section-help" id="heatnote">热图色标在整组内共享。</p>
+        </section>
+        <section class="panel panel-section" aria-labelledby="interval-heading">
+          <h3 id="interval-heading">变化区间与证据</h3>
+          <div id="intervals" class="seq-intervals"><p class="section-help">完成计算后汇总相邻帧的实测变化和拟合证据。</p></div>
+        </section>
+        <section class="panel panel-section" id="fit-panel" aria-labelledby="fit-title">
+          <div class="seq-charthead"><h3 id="fit-title" tabindex="-1">单帧曲线与残差</h3><select id="frame-choice" aria-label="查看实验帧" disabled><option>无可用帧</option></select></div>
+          <div class="seq-charthead seq-model" id="frame-controls" hidden><select id="model-choice" aria-label="查看拟合模型" disabled></select><p id="fit-rw"></p></div>
+          <div class="seq-plot"><canvas id="fit" role="img" aria-label="实验 G(r)、所选模型及残差" hidden></canvas><p class="seq-empty" id="fit-empty">完成计算后选择实验帧。</p></div>
+          <p class="section-help" id="detail"></p>
+          <details class="seq-disclosure" id="frame-provenance" hidden>
+            <summary>模型来源与核查记录</summary>
+            <dl id="frame-meta"></dl>
+            <a id="frame-qa" class="file-label">核查单帧 JSON</a>
+          </details>
+        </section>
+        <section class="panel panel-section" aria-labelledby="frames-heading">
+          <h3 id="frames-heading">逐帧结果</h3><p class="section-help" id="rows-note">任务提交后显示逐帧状态。</p>
+          <div class="seq-scroll" id="results-table" tabindex="0" role="region" aria-label="逐帧结果" hidden>
+            <table><thead><tr><th>序号</th><th>帧 / 条件</th><th>状态</th><th>最佳单相 / Rw</th><th>双相对照 / Rw</th></tr></thead><tbody id="rows"></tbody></table>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
