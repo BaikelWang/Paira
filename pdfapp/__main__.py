@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import signal
 import sys
 from tempfile import TemporaryDirectory
 from threading import BoundedSemaphore
@@ -25,6 +26,10 @@ PAGES = {
     "/static/sequence.css": ("sequence.css", "text/css; charset=utf-8"),
     "/": ("index.html", "text/html; charset=utf-8"),
     "/static/style.css": ("style.css", "text/css; charset=utf-8"),
+    "/static/local.js": ("local.js", "text/javascript; charset=utf-8"),
+    "/static/local.css": ("local.css", "text/css; charset=utf-8"),
+    "/static/comparison.js": ("comparison.js", "text/javascript; charset=utf-8"),
+    "/static/comparison.css": ("comparison.css", "text/css; charset=utf-8"),
     "/static/app.js": ("app.js", "text/javascript; charset=utf-8"),
     "/static/imaging.js": ("imaging.js", "text/javascript; charset=utf-8"),
     "/static/imaging.css": ("imaging.css", "text/css; charset=utf-8"),
@@ -39,8 +44,27 @@ MAX_BODY = 4 * 1024 * 1024
 SLOTS = BoundedSemaphore(2)
 
 
+def _run_worker(args, *, input, capture_output, timeout, cwd, env):
+    """Own the numerical subprocess group so fold workers cannot outlive timeouts."""
+    if os.name != "posix" or args[-1] != "fit":
+        return subprocess.run(args, input=input, capture_output=capture_output,
+                              timeout=timeout, cwd=cwd, env=env)
+    with subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                          stderr=subprocess.PIPE, start_new_session=True, cwd=cwd, env=env) as proc:
+        try:
+            out, err = proc.communicate(input, timeout=timeout)
+        except BaseException:
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            proc.communicate()
+            raise
+        return subprocess.CompletedProcess(args, proc.returncode, out, err)
+
+
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Paira/" + __version__
+    server_version = "PDF-APP/" + __version__
 
     def send_body(self, status, data, content_type):
         self.send_response(status)
@@ -72,7 +96,7 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/examples":
             self.send_json(200, {"optional": installed_examples()})
         elif path == "/api/health":
-            self.send_json(200, {"status": "ok", "version": __version__})
+            self.send_json(200, {"status": "ok", "version": __version__, "theory":getattr(self,"theory",None)})
         elif path == "/api/examples/esrf-lab6.edf":
             self.send_esrf_demo()
         elif path.startswith("/api/examples/"):
@@ -100,7 +124,7 @@ class Handler(BaseHTTPRequestHandler):
         if path in ("/api/preview", "/api/calibrate", "/api/integrate"):
             self.image_request(path.rsplit("/", 1)[1])
             return
-        if path not in ("/api/fit", "/api/reduce", "/api/search", "/api/analyze", "/api/mixture"):
+        if path not in ("/api/fit", "/api/reduce", "/api/search", "/api/analyze", "/api/mixture", "/api/inspect", "/api/transform", "/api/peaks", "/api/compare"):
             self.error(404, "not_found", "该计算接口不存在。")
             return
         if self.headers.get_content_type() != "application/json":
@@ -110,7 +134,10 @@ class Handler(BaseHTTPRequestHandler):
             size = int(self.headers.get("Content-Length", "0"))
         except ValueError:
             size = 0
-        if not 0 < size <= MAX_BODY:
+        if path == "/api/compare" and not 0 < size <= 24*1024*1024:
+            self.error(413, "request_size", "多样品曲线请求合计不能超过 24 MiB。")
+            return
+        if path != "/api/compare" and not 0 < size <= MAX_BODY:
             self.error(413, "request_size", "请提交小于 4 MiB 的文本数据和参数。")
             return
         try:
@@ -122,15 +149,26 @@ class Handler(BaseHTTPRequestHandler):
         if not isinstance(request, dict):
             self.error(400, "invalid_request", "计算请求应是一个 JSON 对象。")
             return
+        if path == "/api/inspect":
+            from .experiment import inspect_curve
+            try:
+                answer = inspect_curve(request.get("text"))
+                if request.get('bandwidth') is True and answer.get('qmax') is None and not answer.get('errors'):
+                    from .bandlimit import estimate
+                    answer['bandwidth']=estimate(answer)
+                if not answer["changes"]:answer.pop("text",None)
+                return self.send_json(200, answer)
+            except InputError as exc:
+                return self.error(422,exc.code,exc.message)
         if not SLOTS.acquire(blocking=False):
             self.error(503, "busy", "工作台正在计算，请稍后重试。")
             return
         try:
-            child = subprocess.run(
+            child = _run_worker(
                 [sys.executable, "-m", "pdfapp.worker", path.rsplit("/", 1)[-1]],
                 input=raw, capture_output=True,
                 timeout={"/api/search":180, "/api/analyze":180, "/api/mixture":360,
-                         "/api/fit":120 if request.get("automatic_fit") is True else 45}.get(path,45), cwd=ROOT,
+                         "/api/fit":180 if request.get("automatic_fit") is True else 45}.get(path,45), cwd=ROOT,
                 env={**os.environ, "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"},
             )
         except subprocess.TimeoutExpired:
@@ -155,6 +193,11 @@ class Handler(BaseHTTPRequestHandler):
         }
         if path == "/api/fit":
             result["input_roles"] = {"pdf_text": "experimental_G(r)", "structure_text": "candidate_structure"}
+            for role in ("substrate","amorphous"):
+                if request.get(role+"_text"):result["input_roles"][role+"_text"]=role+"_reference"
+            if request.get("tertiary_text"):result["input_roles"]["tertiary_text"]="candidate_C"
+            if request.get("secondary_text"):
+                result["input_roles"].update(structure_text="candidate_A",secondary_text="candidate_B")
             result["units"] = {"r": "Å", "G": "Å⁻²"}
         elif path in ("/api/reduce", "/api/analyze"):
             record = result.get("reduction", result)
@@ -228,6 +271,9 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, default=8789)
     args = parser.parse_args()
+    if os.environ.get("PAIRA_THEORY_DIR"):
+        from .theory import verify_on_start
+        Handler.theory=verify_on_start()
     with ThreadingHTTPServer(("127.0.0.1", args.port), Handler) as server:
         from .sequence import start
         start()

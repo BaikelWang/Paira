@@ -93,3 +93,23 @@
 #i-auto-setup { margin: 8px 0 0; font-size: .84rem; }
 #i-auto-setup a { color: #494639; }
 #i-advanced > .field { margin-top: 10px; }
+.image-checks {
+  margin: 12px 0;
+  padding: 12px;
+  background: #f4f7f4;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: .86rem;
+}
+.image-check-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(30px, 2fr) max-content;
+  align-items: center;
+  gap: 12px;
+  margin: 7px 0;
+  font-variant-numeric: tabular-nums;
+}
+.image-check-line progress { width: 100%; height: .8rem; accent-color: #136b58; }
+.image-check-line.exceeds { color: #9a2e15; }
+.image-check-line.exceeds progress { accent-color: #b0371b; }
+.image-checks small { color: var(--muted); line-height: 1.5; }

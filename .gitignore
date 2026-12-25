@@ -25,3 +25,8 @@ webpdf/cases/*/original/
 example_cache/WebPDF*.xy
 example_cache/SnO2_2MoO3_dofr.xye
 example_cache/m3-sequence/ni-control/
+# Local theory snapshots, installer assets and experiment reports
+/data/theory/
+/offline/
+/acceptance/
+*.tar.gz

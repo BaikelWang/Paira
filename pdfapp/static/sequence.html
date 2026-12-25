@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>整组序列分析 · Paira</title>
+  <title>整组序列分析 · PDF-APP</title>
   <link rel="stylesheet" href="/static/style.css">
   <link rel="stylesheet" href="/static/sequence.css">
   <link rel="stylesheet" href="/static/report.css">
@@ -12,7 +12,7 @@
 </head>
 <body class="sequence-page">
   <header class="topbar"><div class="topbar-inner">
-    <div class="brand"><span class="brand-mark" aria-hidden="true"></span><div><h1>Paira</h1><p>总散射分析</p></div></div>
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span><div><h1>PDF-APP</h1><p>总散射分析</p></div></div>
     <a class="secondary file-label seq-return" href="/">← 返回工作台</a>
   </div></header>
   <main class="workbench">
@@ -62,17 +62,17 @@
           <details class="seq-disclosure" id="advanced-settings">
             <summary>高级参数</summary>
             <div class="seq-fields">
-              <label class="field wide"><span>元素</span><input id="elements" type="text" placeholder="如 Sr,Fe,As" required maxlength="128" aria-describedby="required-note"></label>
+              <label class="field wide"><span>元素</span><input id="elements" type="text" placeholder="如 Sr,Fe,As" maxlength="128" aria-describedby="required-note"></label>
               <label class="field wide"><span>候选模型</span><select id="models"><option value="catalog">冻结结构库 · 按元素检索</option><option value="srfe_tutorial">SrFe₂As₂ · 两个文献结构</option></select></label>
               <label class="field"><span>r 下限（Å）</span><input id="rmin" type="number" min="0" max="59" step="any" value="2" required aria-describedby="required-note"></label>
               <label class="field"><span>r 上限（Å）</span><input id="rmax" type="number" min="0.5" max="60" step="any" value="15" required aria-describedby="required-note"></label>
-              <label class="field"><span>Q<sub>max</sub>（1/Å）</span><input id="qmax" type="number" value="0" min="0" max="60" step="any" required></label>
+              <label class="field"><span>Q<sub>max</sub>（1/Å）</span><input id="qmax" type="number" min="0" max="60" step="any" placeholder="按帧读取"></label>
               <label class="field"><span>Q<sub>damp</sub>（1/Å）</span><input id="qdamp" type="number" value="0" min="0" max="0.4" step="any" required></label>
               <label class="field"><span>Q<sub>broad</sub>（1/Å）</span><input id="qbroad" type="number" value="0" min="0" max="0.4" step="any" required></label>
               <label class="field"><span>δ₂（Å²）</span><input id="delta2" type="number" value="0" min="0" max="15" step="any" required></label>
             </div>
-            <p class="section-help" id="required-note">拟合区间须在各帧的共同实测范围内。</p>
-            <p class="section-help" id="q-note">Q<sub>max</sub> 为 0 时，模型不额外施加 Q 截断。优先使用实验标定参数。</p>
+            <p class="section-help" id="required-note">拟合区间须在各帧的共同实测范围内。G(r) 使用冻结结构库时，留空元素仅查看实测曲线。</p>
+            <p class="section-help" id="q-note">Q<sub>max</sub> 留空沿用各帧表头。缺值或填 0 时仅显示实测曲线。</p>
             <label class="seq-auto-option"><input type="checkbox" id="auto-run" checked>上传后自动运行</label>
           </details>
         </section>

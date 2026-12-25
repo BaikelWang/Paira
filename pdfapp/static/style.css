@@ -495,7 +495,7 @@ button, .file-label { border-radius: 6px; font-size: 13px; }
   .sequence-page .workbench, .sequence-page .topbar-inner { width: 100%; padding-inline: 14px; }
 }
 
-/* Paira · light workbench refinements */
+/* PDF-APP · light workbench refinements */
 :root {
   color: #262e29;
   background: #f7f6f1;
@@ -599,3 +599,13 @@ button, .file-label { border-radius: 6px; font-size: 13px; }
   .quick-result-only #quick-advanced { margin-block: 10px 13px; padding-top: 6px; }
   .sequence-page .seq-stack { gap: 12px; }
 }
+
+.theory-decision {padding:16px 18px;border-radius:12px;border:1px solid #e6d6b0;background:#fffbf1;color:#654610;overflow-wrap:anywhere}
+.theory-decision.supported {background:#ecf8f4;color:#135746;border-color:#b6dfd2}
+.theory-decision strong {font-size:17px}
+.theory-decision p {font-size:14px;font-variant-numeric:tabular-nums;margin:8px 0 4px}
+
+.exp-check {margin:10px 0 14px;padding:12px 15px;border-left:3px solid #178974;border-radius:7px;background:#edf8f5;color:#15564c;font-size:13px;line-height:1.7;overflow-wrap:anywhere}
+.exp-check strong {display:block;font-size:14px;margin-bottom:3px}
+.exp-check[data-level=explore] {border-color:#c38327;color:#764c1b;background:#fff7e8}
+.exp-check[data-level=blocked] {border-color:#bd4b40;color:#8f2d29;background:#fff1ef}

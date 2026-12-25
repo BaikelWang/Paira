@@ -106,8 +106,27 @@ function elementKey(text) {
     ? [...new Set(symbols)].sort().join(",") : "";
 }
 
-function inspectCurve(text) {
-  if (curveMetadata.has(text)) return curveMetadata.get(text);
+async function prepareCurves(rows, settings = {}) {
+  const frames = rows.filter(row => typeof row.text === "string")
+    .map(row => ({id: row.id || row.name, text: row.text}));
+  if (!frames.length) return;
+  const {records} = await request(`${base}/inspect`, {method:"POST", headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({frames, settings})});
+  curveMetadata.clear();
+  frames.forEach(({text}, index) => curveMetadata.set(text, inspectCurve(text, records[index])));
+}
+
+function experimentLabel(record) {
+  if (!record) return "";
+  const q = record.qmax == null ? "Qmax 未知" : record.qmax === 0 ? "Qmax 0（关闭附加截断）" : `Qmax ${record.qmax} Å⁻¹`;
+  const window = {none:"无附加窗", lorch:"Lorch", "soper-lorch":"Soper–Lorch"}[record.window] || "窗未知";
+  const width = record.soper_lorch_width == null ? "" : ` ${record.soper_lorch_width} Å`;
+  return [record.level === "explore" ? "探索级" : "条件已核对", q, window + width,
+    record.recipe, ...(record.changes || []), ...(record.warnings || [])].filter(Boolean).join(" · ");
+}
+
+function inspectCurve(text, record) {
+  if (!record) return curveMetadata.get(text);
   const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/);
   const marker = lines.findIndex(line => /^\s*#+\s*start\s+data\s*$/i.test(line));
   const firstRow = lines.findIndex(line => /^\s*[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?[\s,;]/i.test(line));
@@ -125,33 +144,13 @@ function inspectCurve(text) {
     return parsed.every(value => Number.isFinite(value) && value >= min && value <= max &&
       (!positive || value > 0) && value === parsed[0]) ? parsed[0] : null;
   };
-  const formula = one("composition").replace(/\s/g, "");
+  const formula = (record.composition || "").replace(/\s/g, "");
   const atoms = [...formula.matchAll(/([A-Z][a-z]?)(?:\d+\.?\d*|\.\d+)?/g)];
   const elements = formula && atoms.map(part => part[0]).join("") === formula
-    ? elementKey(atoms.map(part => part[1]).join(",")) : "";
-  const type = one("outputtype").toLowerCase(), radiation = one("mode").toLowerCase();
-  const columns = lines.slice(0, Math.max(firstRow, marker + 1) + 4).find(line => /^\s*#L\s+/i.test(line)) || "";
-  const labeled = /^\s*#L\s+r(?:\([^)]*\)|\[[^\]]*\])?\s+g(?=\s|\(|\[|$)/i.test(columns);
-  const unsupported = (type && type !== "gr") || (radiation && !["xray", "x-ray", "x_ray"].includes(radiation)) ||
-    /^\s*#L\s+(?:q|2theta|2θ|r\S*\s+d)(?=\s|\(|\[|$)/i.test(columns);
-  const rows = lines.slice(marker >= 0 ? marker + 1 : Math.max(0, firstRow))
-    .map(line => line.split("#", 1)[0].trim()).filter(Boolean)
-    .map(line => line.split(/[\s,;]+/).map(Number));
-  const width = rows[0]?.length;
-  const lower = rows[0]?.[0], upper = rows.at(-1)?.[0];
-  const step = (upper - lower) / (rows.length - 1);
-  const usable = rows.length >= 20 && rows.length <= 20000 && lower >= 0 && step >= 0.001 - 1e-10 && step <= 2 &&
-    [2, 3, 4].includes(width) && rows.every((row, i) => row.length === width && row.every(Number.isFinite) &&
-      (!i || Math.abs(row[0] - rows[i - 1][0] - step) <= 2e-6 + .003 * step)) &&
-    rows.some(row => row[1] !== 0);
-  const sigmas = width >= 3 ? rows.map(row => row[width - 1]) : [];
-  const info = {elements, formula, badComposition: raw("composition").length > 0 && !elements, lower, upper, step, usable,
-    supportsWeights: !sigmas.length || sigmas.every(value => value === 0) || sigmas.every(value => value > 0),
-    trusted: !unsupported && (type === "gr" || labeled), unsupported, inputfile: one("inputfile"), background: one("backgroundfile"),
-    rpoly: numeric("rpoly", 0, 60), qmax: numeric("qmax", 0, 60, true),
-    qdamp: numeric("qdamp", 0, .4), qbroad: numeric("qbroad", 0, .4), delta2: numeric("delta2", 0, 15)};
-  curveMetadata.set(text, info);
-  return info;
+    ? elementKey(atoms.map(part => part[1]).join(",")) : elementKey(formula);
+  return {...record, elements, formula, badComposition: Boolean(formula && !elements),
+    inputfile: one("inputfile"), background: one("backgroundfile"),
+    delta2: numeric("delta2", 0, 15)};
 }
 
 function sequenceSetup(p) {
@@ -180,25 +179,27 @@ function sequenceSetup(p) {
     }
   });
   if (axisConflict) review.push("帧表中的实验条件与文件记录冲突。");
-  const invalid = info.find(item => !item.usable || item.unsupported || (!item.supportsWeights && settings.weighting !== "uniform"));
-  if (invalid) review.push("有帧的曲线定义、网格或误差列待核对。");
+  const exploratory = info.filter(item => item.level === "explore");
+  if (exploratory.length) review.push(`${exploratory.length} 帧仅供探索，不能判定物相或含量。详见帧清单。`);
   const compositions = [...new Set(info.map(item => item.elements).filter(Boolean))];
   const formulas = [...new Set(info.map(item => item.formula).filter(Boolean))];
   const headerElements = compositions.length === 1 && info.every(item => item.elements) ? compositions[0] : "";
   const elements = p.elements || headerElements;
+  if (!elements) review.push("未填写元素清单，仅显示实测曲线，不运行模型比较。");
   if (info.some(item => item.badComposition) || compositions.length > 1 || formulas.length > 1 ||
       (p.elements && compositions.some(key => key !== elementKey(p.elements)))) review.push("各帧元素或化学式记录有冲突。");
-  for (const key of ["qmax", "qdamp", "qbroad", "delta2"]) {
-    const values = [...new Set(info.map(item => item[key]).filter(value => value !== undefined))];
-    if (values.includes(null) || values.length > 1 || (values.length && key in settings && settings[key] !== values[0]) ||
-        (values.length && !(key in settings) && info.some(item => item[key] === undefined))) {
+  for (const key of ["qmax", "qdamp", "qbroad", "delta2", "window", "soper_lorch_width"]) {
+    const values = [...new Set(info.map(item => item[key]).filter(value => value != null))];
+    if ((key === "delta2" && info.some(item => item[key] === null)) || values.length > 1 ||
+        (values.length && settings[key] != null && settings[key] !== values[0]) ||
+        (values.length && info.some(item => item[key] == null))) {
       review.push(`${key} 的帧间记录缺失或冲突。`);
     } else if (values.length === 1) {
       settings[key] ??= values[0];
     }
   }
-  if (!(settings.qmax > 0) && !Object.hasOwn(p.settings || {}, "qmax")) review.push("请从归约记录确认共同 Qmax。");
-  if (info.every(item => item.usable)) {
+  if (settings.qmax == null) review.push("共同 Qmax 未填写，缺值帧只显示实测曲线。");
+  if (info.some(item => !item.skip_fit)) {
     const lower = Math.max(...info.map(item => item.lower));
     const upper = Math.min(...info.map(item => item.upper));
     const rpoly = Math.max(0, ...info.map(item => item.rpoly || 0));
@@ -243,9 +244,10 @@ async function projectFromCurves(files) {
         method:"匹配已核对的 SrFe₂As₂ 实测数据与文献配方"};
     }
   }
+  await prepareCurves(curves);
   const rows = curves.map(({name, text}) => {
     const info = inspectCurve(text);
-    if (!info.usable || !info.trusted) throw Error(`${name} 未能确认是一维 G(r) 曲线，请使用帧表注明输入类型。`);
+    if (info.quantity !== "G") throw Error(`${name} 未能确认是一维 G(r) 曲线，请使用帧表注明输入类型。`);
     const stem = name.replace(/\.[^.]+$/, "");
     const orderToken = /(?:^|[_-])(?:scan|frame|seq)[_-]?(\d{1,8})(?=$|[_-])/i;
     const order = stem.match(orderToken)?.[1];
@@ -300,7 +302,9 @@ function renderImport() {
     const b = el("button", `${row.id} · ${row.axis_value}`, "seq-frame-button");
     b.onclick = () => previewRow(row, inputs[index]);
     name.append(b, el("small", row.file || "帧表内嵌数据", "seq-file-name"));
-    step.append(el("td", row.order), name, el("td", inputs[index].label));
+    const state = el("td", inputs[index].label);
+    if (project.input_kind === "gr" && row.text) state.append(el("small", experimentLabel(inspectCurve(row.text)), "seq-file-name"));
+    step.append(el("td", row.order), name, state);
     return step;
   });
   $("input-rows").replaceChildren(...tr);
@@ -316,15 +320,14 @@ function validateReady() {
   for (const id of ["elements", ...Object.keys(fitSettings)]) $(id).removeAttribute("aria-invalid");
   const elements = elementKey($("elements").value);
   if (project) {
-    if (!elements) mark(["elements"], "请填写已知元素。");
+    if (!elements && (project.input_kind !== "gr" || $("elements").value.trim())) mark(["elements"], "请核对已知元素。");
     else if ($("models").value === "srfe_tutorial" && elements !== "As,Fe,Sr") {
       mark(["elements"], "SrFe₂As₂ 双模型仅适用于 Sr、Fe、As。");
     }
     const lower = $("rmin"), upper = $("rmax");
-    if (!lower.validity.valid || !upper.validity.valid || lower.valueAsNumber >= upper.valueAsNumber) mark(["rmin", "rmax"], "r 上限须大于下限，范围为 0–60 Å。");
+    if ((project.input_kind !== "gr" || elements) && (!lower.validity.valid || !upper.validity.valid || lower.valueAsNumber >= upper.valueAsNumber)) mark(["rmin", "rmax"], "r 上限须大于下限，范围为 0–60 Å。");
     const badAdvanced = ["qmax", "qdamp", "qbroad", "delta2"].filter(id => !$(id).disabled && !$(id).validity.valid);
     if (badAdvanced.length) mark(badAdvanced, "请核对 Q 范围与峰形参数的允许范围。");
-    if (project.input_kind === "gr" && project.settings?.window === "lorch" && $("qmax").valueAsNumber <= 0) mark(["qmax"], "项目的 Lorch 模型需要正的实验 Qmax。");
     if (!$("models").value) issues.push("请选择候选模型。");
   }
   const inputs = project?.frames.map(row => frameInput(project, row)) || [];
@@ -366,7 +369,6 @@ function renderSetup() {
 
 function useProject(p) {
   project = p;
-  curveMetadata.clear();
   analysisSetup = sequenceSetup(p);
   if (!manualFields.has("elements")) $("elements").value = analysisSetup.elements || "";
   if (!manualFields.has("models")) $("models").value = p.models ?? "catalog";
@@ -375,7 +377,7 @@ function useProject(p) {
   }
   const reduced = p.input_kind !== "gr";
   $("qmax").disabled = reduced;
-  $("q-note").textContent = reduced ? "各帧采用归约配方里的 Qmax。" : "填写归约报告中的 Qmax。填 0 表示计算时关闭附加截断。";
+  $("q-note").textContent = reduced ? "各帧采用归约配方里的 Qmax。" : "留空沿用各帧表头，缺值或填 0 时仅显示实测曲线。0 表示关闭附加截断。";
   renderSetup();
   renderImport();
 }
@@ -423,6 +425,7 @@ async function withInput(fn, autosubmit = false) {
 function loadSequenceExample() {
   return withInput(async () => {
     const data = normalizeProject(await request(`${base}/example`));
+    await prepareCurves(data.frames, data.settings);
     $("sources").value = $("manifest").value = "";
     delete $("sources").dataset.attached;
     $("source-meta").textContent = "17 帧实验 G(r) 已随示例载入。";
@@ -570,6 +573,7 @@ async function loadManifestFile(file, files, payload) {
     $("sources").value = "";
     $("source-meta").textContent = "可多选曲线、原图、几何文件和掩膜。";
   }
+  if (attached.input_kind === "gr") await prepareCurves(attached.frames, attached.settings);
   openDraft("已读取帧表。");
   load(attached, "manifest");
   return matched;
@@ -578,6 +582,7 @@ async function loadManifestFile(file, files, payload) {
 async function loadCurveFiles(files) {
   if (!project) $("source-meta").textContent = `已选择 ${files.length} 个文件。`;
   const inferred = await projectFromCurves(files);
+  if (inferred.project.models === "srfe_tutorial") await prepareCurves(inferred.project.frames, inferred.project.settings);
   openDraft("已识别整组实空间曲线。");
   load(inferred.project, "files", inferred.method);
   $("source-meta").textContent = `已读取 ${files.length} 个曲线文件。`;
@@ -596,6 +601,7 @@ $("sources").onchange = () => withInput(async () => {
   if (!files.length) return;
   if (importKind !== "manifest") return loadCurveFiles(files);
   const attached = await attach(project, files);
+  if (attached.input_kind === "gr") await prepareCurves(attached.frames, attached.settings);
   $("sources").dataset.attached = "true";
   $("source-meta").textContent = `已匹配本次选择的 ${files.length} 个文件。`;
   if (job) openDraft("已更新帧文件。");
@@ -650,7 +656,10 @@ async function submitSequence(method) {
   const settings = {...analysisSetup.settings, sequence_setup:{
     method, source:manualFields.size ? "含手动设置" : uploadMethod || analysisSetup.method,
     review:analysisSetup.review, peak_shape_defaults:analysisSetup.fallback?.filter(key => !manualFields.has(key)) || []}};
-  for (const id of Object.keys(fitSettings)) if (!$(id).disabled) settings[id] = $(id).valueAsNumber;
+  for (const id of Object.keys(fitSettings)) if (!$(id).disabled) {
+    if (!$(id).value || (["qdamp", "qbroad"].includes(id) && !manualFields.has(id) && analysisSetup.fallback?.includes(id))) delete settings[id];
+    else settings[id] = $(id).valueAsNumber;
+  }
   const payload = {...project, elements: $("elements").value.trim(), models: $("models").value, settings};
   submitting = true;
   validateReady();
@@ -746,7 +755,7 @@ function renderTask() {
   const canExport = !busy && ["finished", "cancelled"].includes(status.status);
   $("download").hidden = $("zip-note").hidden = !canExport;
   $("download").href = `${current()}/zip`;
-  $("download").download = `Paira-sequence-${job.slice(0, 8)}.zip`;
+  $("download").download = `PDF-APP-sequence-${job.slice(0, 8)}.zip`;
   $("exports").hidden = $("qa-report").hidden = false;
   $("qa-report").href = current();
   $("qa-report").target = "_blank";
@@ -777,6 +786,7 @@ function renderRows() {
       } else cell.textContent = rowLabel(row);
       const state = el("td", names[row.status] || row.status);
       if (row.error) state.append(el("small", row.error.message || row.error.code, "seq-frame-error"));
+      if (row.experiment) state.append(el("small", experimentLabel(row.experiment), "seq-file-name"));
       const single = row.best_single ? `${phase(row.best_single)} / ${rwLabel(row.rw_single)}` : "—";
       const pair = row.best_pair ? `${phase(row.best_pair)} / ${rwLabel(row.rw_pair)}` : "—";
       tr.append(el("td", row.order), cell, state, el("td", single), el("td", pair));
@@ -791,7 +801,7 @@ function renderRows() {
   for (const row of $("rows").rows) row.setAttribute("aria-selected", String(Number(row.dataset.order) === selected));
   if (selected !== null) $("frame-choice").value = selected;
   $("results-table").hidden = !rows.length;
-  $("rows-note").textContent = "Rw 用于比较同一帧、同拟合条件下的模型。点击已完成的帧可检查实验曲线与残差。";
+  $("rows-note").textContent = "Rw 仅用于比较同一帧、同拟合条件下的模型。探索级排名不能用于判定物相或含量。";
 }
 
 function renderIntervals() {
@@ -839,7 +849,7 @@ function renderIntervals() {
   for (const warning of status.recipe?.settings?.sequence_setup?.review || []) {
     box.append(el("p", warning, "section-help"));
   }
-  box.append(el("p", "各帧独立计算。拟合支持和排名取决于给定模型库与拟合范围，质量分数尚无独立校准。", "section-help"));
+  box.append(el("p", "各帧独立计算。探索级排名不能用于判定物相或含量。拟合支持和排名取决于给定模型库与拟合范围，质量分数尚无独立校准。", "section-help"));
 }
 
 const reportNumber = value => Number.isFinite(value) ? String(Number(value.toPrecision(7))) : "—";
@@ -860,6 +870,7 @@ function reportFitParameters(settings, prefix = "") {
     ["Qmax（Å⁻¹）", qmax === 0 ? "0（无附加截断）" : qmax],
     ["Qdamp（Å⁻¹）", settings.qdamp], ["Qbroad（Å⁻¹）", settings.qbroad], ["δ₂（Å²）", settings.delta2],
     ["加权", settings.weighting], ["窗函数", settings.window],
+    ["Soper–Lorch 窗宽（Å）", settings.soper_lorch_width],
     ["PDF 定义", settings.pdf_convention === "gr" ? "G(r)" : settings.pdf_convention],
   ]);
 }
@@ -917,6 +928,7 @@ function sequenceFrameStage(data, row, result, error) {
     title, figures,
     parameters: reportPairs([
       ["原始文件", row.file], ["原始文件 SHA-256", row.sha256], ["采集开始", row.time_start],
+      ["输入条件与限制", experimentLabel(result.experiment)],
       ["单相模型", single && `${phase(single.id)} · ${single.spacegroup || single.name || single.id}`],
       ["结构来源", single?.source_url], ["结构 SHA-256", single?.sha256],
       ["候选库版本", comparison.catalog_version], ["候选库 SHA-256", comparison.catalog_sha256 || row.catalog_sha256],
@@ -994,10 +1006,13 @@ function publishSequenceReport(data, done, revision) {
   const count = state => data.frames.filter(row => row.status === state).length;
   const completed = `已计算 ${done.length}/${data.frames.length} 帧`;
   const counts = `${completed}，失败 ${count("failed")} 帧，缺帧 ${count("missing")} 帧，取消 ${count("cancelled")} 帧。`;
+  const restricted = done.filter(row => row.experiment?.level === "explore");
+  const observedOnly = restricted.filter(row => row.experiment.skip_fit);
   const overview = firstSwitch
     ? `${completed}，在 ${reportInterval(firstSwitch, data.unit)} 记录到单相拟合排名改变。`
     : firstMeasured
       ? `${completed}，在 ${reportInterval(firstMeasured, data.unit)} 发现实测 PDF 形状变化候选。`
+      : observedOnly.length === done.length ? `${completed}，仅展示实测曲线，未运行模型比较。`
       : `${completed}，可查看实测序列及逐帧拟合证据。`;
   const relevant = () => job === key && reportRevision === revision;
   sequenceReport.publish({
@@ -1015,10 +1030,11 @@ function publishSequenceReport(data, done, revision) {
       const setup = settings.sequence_setup;
       return {
         title: "原位序列 PDF 分析报告",
-        downloadName: `Paira-序列-${key.slice(0,8)}-分析报告`,
+        downloadName: `PDF-APP-序列-${key.slice(0,8)}-分析报告`,
         meta: reportPairs([["任务编号", key], ["任务状态", names[data.status]], ["软件版本", data.version],
           ["输入", kinds[recipe.input_kind]], ["实验条件单位", data.unit], ["元素", recipe.elements]]),
         summary: [counts,
+          ...(restricted.length ? [`${restricted.length} 帧仅供探索，不能判定物相或含量。其中 ${observedOnly.length} 帧只展示实测曲线，未运行模型比较。`] : []),
           ...(firstSwitch ? [`${reportInterval(firstSwitch, data.unit)} 出现单相拟合排名变化。`] : []),
           "候选晶相身份仍需独立结构证据。相变需结合独立衍射或热学证据核实，质量分数尚无独立校准。"],
         stages: [
@@ -1030,6 +1046,7 @@ function publishSequenceReport(data, done, revision) {
             ]),
             evidence: Array.isArray(setup?.review) ? setup.review.filter(message => typeof message === "string") : [],
             findings: [
+              ...restricted.map(row => `${row.id} · ${experimentLabel(row.experiment)}`),
               ...(recipe.input_kind === "gr" ? [] : ["逐帧归约的 Qmax 与窗函数会进入对应帧拟合，实际值见代表帧。"]),
               ...(Array.isArray(setup?.peak_shape_defaults) && setup.peak_shape_defaults.length
                 ? [`${setup.peak_shape_defaults.join("、")} 使用初筛默认值。`] : []),
@@ -1104,6 +1121,7 @@ function frameMeta() {
   $("fit-rw").textContent = Number.isFinite(chosen?.rw) ? `Rw ${rwLabel(chosen.rw)}` : "实验曲线";
   const entries = [
     ["输入文件", row.file], ["原始文件 SHA-256", row.sha256],
+    ["输入条件与限制", experimentLabel(frame.experiment)],
     ["模型库", comparison.catalog_version], ["候选库 SHA-256", comparison.catalog_sha256],
     ["当前模型标识", chosen?.id],
     ["实际拟合设置", used && `r ${used.effective_rmin ?? used.rmin}–${used.rmax} Å · Qmax ${used.qmax} 1/Å · ${used.weighting}`],
@@ -1142,7 +1160,7 @@ async function pick(order) {
   $("fit-title").textContent = rowLabel(status.frames.find(row => row.order === order));
   choiceOptions(result);
   const {adequacy, diagnostics} = result.comparison;
-  $("detail").textContent = [...new Set([adequacy?.message, diagnostics?.summary_cn].filter(Boolean))].join("\n");
+  $("detail").textContent = [...new Set([...(result.experiment?.warnings || []), adequacy?.message, diagnostics?.summary_cn].filter(Boolean))].join("\n");
   $("frame-controls").hidden = $("frame-provenance").hidden = false;
   frameMeta();
   drawFit();

@@ -58,6 +58,97 @@ def finite(x):
     return type(x) in (int, float) and math.isfinite(x)
 
 
+GR_FIELDS = ("qmax", "window", "soper_lorch_width", "qdamp", "qbroad")
+
+
+def gr_record(text, settings, label, *, has_elements=True):
+    """Re-read the original text, never trust a saved or client-supplied assessment."""
+    from .experiment import inspect_curve
+    prefix = f"帧 {label}："
+    try:
+        info = inspect_curve(text)
+    except InputError as exc:
+        raise InputError(exc.code, prefix + exc.message) from exc
+    check(not info["errors"] and info["level"] != "blocked",
+          prefix + ("；".join(info["errors"]) or "实验条件不适用。"))
+    check(info["quantity"] in (None, "G") and settings.get("pdf_convention", "gr") == "gr",
+          prefix + "序列热图仅接受 G(r)，不能混入 g(r) 或 d(r)。")
+    check(info["probe"] in (None, "xray") and all(settings.get(k) in (None, "xray", "x-ray")
+          for k in ("probe","radiation","mode")),
+          prefix + "只支持 X 射线序列。")
+    check(settings.get("quantity") in (None,"G","G(r)"), prefix + "序列输入需为约化 G(r)。")
+    actual = {}
+    for name in GR_FIELDS:
+        source, given = info.get(name), settings.get(name)
+        if name == "window":
+            check(given in (None, "none", "lorch", "soper-lorch"), prefix + "未知窗函数。")
+        else:
+            ceiling = {"qmax":60, "qdamp":.4, "qbroad":.4, "soper_lorch_width":.8}[name]
+            floor = .005 if name == "soper_lorch_width" else 0
+            for value in (given, source):
+                check(value is None or finite(value) and floor <= value <= ceiling,
+                      prefix + f"{name} 需在 {floor}–{ceiling} 范围内。")
+        check(source is None or given is None or source == given or
+              name != "window" and math.isclose(source, given, rel_tol=1e-10),
+              prefix + f"{name} 的表头值 {source} 与项目值 {given} 冲突。")
+        actual[name] = source if source is not None else given
+    width = actual["soper_lorch_width"]
+    check(width is None or actual["window"] == "soper-lorch", prefix + "窗宽只能与 Soper–Lorch 窗一起使用。")
+    warnings = list(info["warnings"])
+    skip = None
+    if actual["qmax"] is None:
+        skip = "缺少 Qmax，仅保留实测曲线，未运行模型比较。"
+    elif actual["qmax"] == 0:
+        skip = "Qmax=0 表示关闭附加截断，仅保留实测曲线，未运行模型比较。"
+    elif actual["window"] == "soper-lorch" and width is None:
+        skip = "缺少 Soper–Lorch 窗宽，仅保留实测曲线，未运行模型比较。"
+    elif not has_elements:
+        skip = "缺少元素清单，仅保留实测曲线，未运行模型比较。"
+    if skip:
+        warnings.append(skip)
+    elif actual["window"] is None:
+        warnings.append("未记录窗函数，暂按无附加窗作探索性对照。")
+    level = "explore" if skip or info["level"] != "ready" or None in (
+        info["probe"], info["quantity"], actual["window"]) else "ready"
+    if level == "explore":
+        warnings.append("仅供探索，不能据此判定物相或含量。")
+    record = {k:v for k,v in info.items() if k != "text"}
+    record.update(actual, level=level, warnings=list(dict.fromkeys(warnings)), skip_fit=skip,
+                  header={k:info.get(k) for k in GR_FIELDS})
+    return info["text"], record
+
+
+def check_group(shared, record, label):
+    for name in GR_FIELDS:
+        value = record[name]
+        if value is not None:
+            known = shared.setdefault(name, value)
+            check(value == known or name != "window" and math.isclose(value, known, rel_tol=1e-10),
+                  f"帧 {label}：{name} 为 {value}，与其他帧的 {known} 冲突，请按实验条件分组。")
+
+
+def preview_gr(req):
+    """Preview the normalized grid without storing the input or starting a fit."""
+    from .mixture import _observation
+    frames = req.get("frames") if isinstance(req, dict) else None
+    check(isinstance(frames, list) and 1 <= len(frames) <= 128, "需提供 1–128 帧。")
+    settings = req.get("settings", {})
+    check(isinstance(settings, dict), "请核对序列设置。")
+    shared, records = {}, []
+    for row in frames:
+        check(isinstance(row, dict) and isinstance(row.get("text"), str) and
+              len(row["text"].encode()) <= 4*1024*1024, "请提供每帧不超过 4 MiB 的曲线文本。")
+        label = row.get("id", len(records)+1)
+        text, record = gr_record(row["text"], settings, label)
+        check_group(shared, record, label)
+        try:
+            data, step, _, _ = _observation(text, settings)
+        except InputError as exc:
+            raise InputError(exc.code, f"帧 {label}：{exc.message}") from exc
+        records.append({**record, "lower":float(data[0,0]), "upper":float(data[-1,0]), "step":step})
+    return {"records":records}
+
+
 def validate(req):
     check(isinstance(req, dict), "请输入序列项目。")
     if "version" in req:
@@ -69,9 +160,11 @@ def validate(req):
                ("settings", DEFAULT_SETTINGS), ("nominal_step", None), ("reductions", {}), ("backgrounds", {}),
                ("image_inputs",{}),("integrations",{})]}
     check(recipe["axis"] in AXES and recipe["input_kind"] in ("gr", "intensity","detector"), "请核对输入类型与条件单位。")
-    check(isinstance(recipe["elements"], str) and 0 < len(recipe["elements"]) < 180, "请输入元素清单。")
+    check(isinstance(recipe["elements"], str) and len(recipe["elements"]) < 180, "请输入元素清单。")
+    recipe["elements"] = recipe["elements"].strip()
+    check(recipe["elements"] or recipe["input_kind"] == "gr" and recipe["models"] == "catalog", "请输入元素清单。")
     from .search import parse_elements
-    elements = set(parse_elements(recipe["elements"]))
+    elements = set(parse_elements(recipe["elements"])) if recipe["elements"] else set()
     check(recipe["models"] in ("srfe_tutorial", "catalog"), "未知模型库。")
     if recipe["models"] == "srfe_tutorial":
         check(elements == {"Sr", "Fe", "As"}, "锶铁砷双模型对照仅适用于 Sr、Fe、As。")
@@ -82,6 +175,7 @@ def validate(req):
     step = recipe["nominal_step"]
     check(step is None or finite(step) and step > 0, "预期采集步长须为正数。")
     ids, orders = set(), set()
+    shared = {}
     records = []
     for f in frames:
         check(isinstance(f, dict), "无法读取帧记录。")
@@ -100,6 +194,10 @@ def validate(req):
         check(content is None or isinstance(content, str) and len(content.encode()) <= 4*1024*1024,
               "每份文本曲线应在 4 MiB 以内。")
         frame["sha256"] = sha256(content.encode()).hexdigest() if content is not None else None
+        if recipe["input_kind"] == "gr" and content is not None:
+            _, record = gr_record(content, recipe["settings"], key, has_elements=bool(elements))
+            check_group(shared, record, key)
+            frame["experiment"] = record
         if recipe["input_kind"]=="detector":
             from .sequence_images import asset
             check(content is None,"二维帧从二进制文件读取。")
@@ -237,14 +335,18 @@ def run_one():
         key = job["id"]
         row = conn.execute("SELECT * FROM frames WHERE job=? AND status='queued' ORDER BY ord LIMIT 1",(key,)).fetchone()
         if not row:
-            conn.execute("UPDATE jobs SET status='finished' WHERE id=?", (key,))
+            # Single runner. A leftover running flag indicates an interrupted
+            # write. Keep the frame retryable instead of publishing completion.
+            orphan = conn.execute("UPDATE frames SET status='failed',summary=? WHERE job=? AND status='running'",
+                                  (pack({"error":{"code":"frame_interrupted","message":"逐帧保存未完成，请重试。"}}),key)).rowcount
+            conn.execute("UPDATE jobs SET status=? WHERE id=?", ("interrupted" if orphan else "finished",key))
             return True
         conn.execute("UPDATE jobs SET status='running' WHERE id=?", (key,))
         conn.execute("UPDATE frames SET status='running', attempts=attempts+1 WHERE job=? AND ord=?", (key,row["ord"]))
-    recipe = unpack(job["recipe"])
-    meta = unpack(row["meta"])
-    text = unpack(row["source"])
     try:
+        recipe = unpack(job["recipe"])
+        meta = unpack(row["meta"])
+        text = unpack(row["source"])
         if recipe["input_kind"] != "detector" and sha256(text.encode()).hexdigest() != meta["sha256"]:
             raise InputError("hash_mismatch","帧原始内容与提交哈希不符。")
         child = subprocess.run([sys.executable,"-m","pdfapp.sequence_frame"], input=encode({"recipe":recipe,"frame":{**meta,"text":text}}),
@@ -261,23 +363,33 @@ def run_one():
         pairs = comparison["pairs"]
         from .evidence_rules import curve_signature
         observed = result["observed"]
+        verified=(result.get("experiment") or {}).get("level")=="ready"
         summary = {"curve_signature":curve_signature(observed),
                    "long_curve_signature":curve_signature(observed, lower=10., upper=20., check_noise=True),
                    "best_single":comparison["best_single"], "rw_single":singles[0]["rw"] if singles else None,
                    "exploratory_geometry":bool(result.get("integration") and result["integration"]["settings"]["background_geometry_basis"]=="exploratory"),
                    "best_pair":comparison["best_pair"], "rw_pair":pairs[0]["rw"] if pairs else None,
-                   "pair_eligible":bool(pairs) and not comparison["diagnostics"]["failures"],
-                   "restricted_periodicity":comparison.get("adequacy",{}).get("restrict_crystalline_claim"),
+                   "pair_eligible":bool(pairs) and not comparison["diagnostics"]["failures"]
+                                   and verified,
+                   "restricted_periodicity":(comparison.get("adequacy") or {}).get("restrict_crystalline_claim"),
                    "model_status":comparison["status"], "catalog_sha256":comparison["catalog_sha256"],
-                   "supported_pair": comparison["best_pair"] if comparison["status"]=="candidate_pair_supported" else None,
+                   "supported_pair": comparison["best_pair"] if verified and comparison["status"]=="candidate_pair_supported" else None,
                    "mass_fraction":None}
+        if result.get("experiment"):
+            summary["experiment"] = result["experiment"]
         status, blob = "done", pack(result)
+        packed_summary=pack(summary)
     except (InputError, subprocess.TimeoutExpired, ValueError, OSError, KeyError) as exc:
         summary = {"error": {"code": getattr(exc,"code","frame_execution"),"message":getattr(exc,"message",str(exc))[:400]}}
+        status, blob, packed_summary = "failed", None, pack(summary)
+    except Exception:
+        import traceback
+        traceback.print_exc()
         status, blob = "failed", None
+        packed_summary=pack({"error":{"code":"frame_exception","message":"帧处理异常，已保留诊断，请核查后重试。"}})
     with db() as conn:
         conn.execute("UPDATE frames SET status=?,summary=?,result=? WHERE job=? AND ord=?",
-                     (status, pack(summary), blob, key, row["ord"]))
+                     (status, packed_summary, blob, key, row["ord"]))
     return True
 
 
@@ -355,7 +467,8 @@ def archive(key):
         csvfile = io.StringIO(newline="")
         writer = csv.writer(csvfile)
         writer.writerow(["order","frame_id","axis_value","axis_unit","status","sha256","best_single","Rw_single",
-                         "best_pair","Rw_pair","model_status","mass_fraction_wt_pct","error_code"])
+                         "best_pair","Rw_pair","model_status","mass_fraction_wt_pct","error_code",
+                         "experiment_level","Qmax_A^-1","window","soper_lorch_width_A","unit_changes","limitations","error_message"])
         for row in conn.execute("SELECT * FROM frames WHERE job=? ORDER BY ord",(key,)):
             meta = unpack(row["meta"])
             source = unpack(row["source"]) if row["source"] else None
@@ -363,9 +476,13 @@ def archive(key):
             frame = {**meta,"status":row["status"], "attempts":row["attempts"],
                      **(unpack(row["summary"]) if row["summary"] else {})}
             rows.append(frame)
+            info = frame.get("experiment", {})
             writer.writerow([meta["order"],meta["id"],meta["axis_value"],AXES[recipe["axis"]],frame["status"],meta["sha256"],
                              frame.get("best_single"),frame.get("rw_single"),frame.get("best_pair"),frame.get("rw_pair"),
-                             frame.get("model_status"),None,frame.get("error",{}).get("code")])
+                             frame.get("model_status"),None,frame.get("error",{}).get("code"),
+                             info.get("level"),info.get("qmax"),info.get("window"),info.get("soper_lorch_width"),
+                             " ".join(info.get("changes", [])), " ".join(info.get("warnings", [])),
+                             frame.get("error",{}).get("message")])
             if row["result"]:
                 z.writestr(f"frames/{meta['order']}.json", zlib.decompress(row["result"]))
         z.writestr("frames.csv",csvfile.getvalue().encode("utf-8-sig"))
@@ -384,7 +501,7 @@ def handle(handler, path, method):
             return handler.send_json(201,store_blob(handler.rfile,size,path.rsplit("/",1)[-1]))
         if path == "/api/sequence/example" and method == "GET":
             return handler.send_json(200,example())
-        if path == "/api/sequence" and method == "POST":
+        if path in ("/api/sequence", "/api/sequence/inspect") and method == "POST":
             try:
                 n = int(handler.headers.get("Content-Length","0"))
             except ValueError:
@@ -394,6 +511,8 @@ def handle(handler, path, method):
                 req = json.loads(handler.rfile.read(n),parse_constant=lambda v: (_ for _ in ()).throw(ValueError(v)))
             except (UnicodeError,ValueError,RecursionError) as exc:
                 raise InputError("invalid_json","序列 JSON 无法解析。") from exc
+            if path == "/api/sequence/inspect":
+                return handler.send_json(200,preview_gr(req))
             return handler.send_json(201,create(req))
         m = re.fullmatch(r"/api/sequence/([0-9a-f]{32})(?:/(heatmap|zip|cancel|resume|frames/\d{1,8}))?",path)
         if not m:

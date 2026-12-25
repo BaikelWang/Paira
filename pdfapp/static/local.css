@@ -1,0 +1,101 @@
+#local-pdf{padding:22px 26px 16px;background:#fffefa;border:1px solid var(--border);border-radius:13px;min-width:0;grid-column:1/-1;overflow:hidden;color:var(--primary);font-variant-numeric:tabular-nums}
+#local-pdf .lp-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+#local-pdf p{font-size:13px;color:#696659;line-height:1.62;margin:4px 0}
+#local-pdf .lp-chart{margin-top:6px}
+#local-pdf canvas,#local-pdf img{display:block;width:100%;height:auto}
+#local-pdf canvas{cursor:crosshair}
+#local-pdf .lp-split{display:grid;grid-template-columns:minmax(480px,1.8fr) minmax(232px,1fr);gap:22px;margin:13px 0;align-items:start}
+#local-pdf .lp-table{position:relative;max-height:190px;overflow:auto;border:1px solid #e7e3d8;border-radius:8px;scrollbar-width:thin}
+#local-pdf .lp-row,#local-pdf .lp-head{display:grid;grid-template-columns:1.28fr 1fr 1fr 1fr 1fr;min-width:477px;width:100%;text-align:right;font-size:13px;background:transparent;line-height:22px;color:inherit;gap:8px;padding:7px 15px;border-radius:0;border:0;border-bottom:1px solid #efede6}
+#local-pdf .lp-row span:first-child,#local-pdf .lp-head span:first-child{text-align:left}
+#local-pdf .lp-head{position:sticky;top:0;font-size:12px;color:#736f63;background:#f6f4ed}
+#local-pdf .lp-row[aria-pressed=true]{background:#f4edda;color:#6c4a0d;font-weight:650}
+#local-pdf .lp-row:hover{background:#f6f3eb}
+#local-pdf .lp-note{padding:6px 0}
+#local-pdf .lp-note strong{font-family:var(--serif);font-size:17px}
+#local-pdf .lp-note p{margin-top:8px}
+#local-pdf .lp-model{color:#215c54;font-weight:550;background:#eef4ee;padding:11px 15px;border-radius:8px}
+#local-pdf details{border-top:1px solid #eae6d9;margin-top:13px;padding:10px 0 0}
+#local-pdf summary{font-size:13px;color:#705929;cursor:pointer}
+#local-pdf details p{overflow-wrap:anywhere}
+@media(max-width:900px){#local-pdf .lp-split{grid-template-columns:minmax(0,1fr);gap:6px}#local-pdf{padding:16px}}
+@media(max-width:560px){#local-pdf{padding:12px}#local-pdf button.secondary{font-size:13px;padding:7px 9px}}
+
+
+#local-pdf{container-type:inline-size;margin-bottom:14px}
+#local-pdf .lp-bar h2{font-size:18px}
+#local-pdf .lp-model{font-size:14px}
+@container (max-width:775px) {#local-pdf .lp-split{grid-template-columns:minmax(0,1fr);gap:6px}}
+
+#local-pdf .pa{border-top:1px solid #e7e3d8;border-bottom:1px solid #e7e3d8;margin:10px 0 18px;padding:17px 0 10px;min-width:0}
+#local-pdf .pa .lp-bar>div{flex:1 1 330px}
+#local-pdf .pa h2{margin:0 0 5px}
+#local-pdf .pa-nav{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:9px 0 12px}
+#local-pdf .pa-nav input{max-width:200px;background:transparent;min-height:32px;padding:5px 10px;border:1px solid #dcd8cc;border-radius:7px;font-size:13px}
+#local-pdf .pa-nav button{font-size:13px;padding:7px 12px;border-radius:8px;min-height:32px}
+#local-pdf .pa-nav button[aria-pressed=true]{background:#1e615b;color:white;border-color:#1e615b}
+#local-pdf .pa-nav span{font-size:12px;color:#65695d;margin-left:5px}
+#local-pdf .pa-grid{display:grid;grid-template-columns:minmax(390px,1.27fr) minmax(246px,1fr);gap:14px}
+#local-pdf .pa-list{position:relative;border:1px solid #e5e4db;border-radius:9px;height:262px;overflow:auto;scrollbar-width:thin}
+#local-pdf .pa-line{min-width:366px;width:100%;display:grid;grid-template-columns:1.05fr 1.12fr 1fr 1.15fr;align-items:center;gap:5px;font-weight:400;text-align:left;line-height:20px;font-size:13px;color:#253c3a;background:transparent;border:0;border-radius:0;border-bottom:1px solid #efede6;padding:8px 12px;min-height:0}
+#local-pdf .pa-line span:last-child{text-align:right}
+#local-pdf .pa-line:hover{background:#f7f6ef}
+#local-pdf .pa-line[aria-pressed=true]{background:#e5f1ed;color:#145b52;box-shadow:inset 3px 0 #26756b;font-weight:650}
+#local-pdf .pa-head,#local-pdf .pa-head:hover{position:sticky;top:0;background:#f5f3ec;color:#616358;font-size:12px;z-index:1}
+#local-pdf .pa-info{padding:18px 20px;background:#f3f6f2;border-radius:10px;min-height:192px;overflow-wrap:anywhere}
+#local-pdf .pa-info strong{font-size:16px;color:#164e49}
+#local-pdf .pa-info small{display:block;font-size:12px;color:#596c65;margin:13px 0 6px}
+#local-pdf .pa-share{display:grid;grid-template-columns:64px 1fr 54px;align-items:center;gap:7px;font-size:13px;font-weight:600;line-height:25px}
+#local-pdf .pa-share>div{background:#e1e8e3;height:7px;border-radius:5px}
+#local-pdf .pa-share>div>div{height:100%;border-radius:5px}
+#local-pdf .pa-share>span:last-child{text-align:right}
+#local-pdf .pa-info p{line-height:1.5;margin:7px 0}
+#local-pdf .pa-info .pa-warn{color:#845e27}
+#local-pdf .pa-note{font-size:12px;margin-top:10px}
+@container (max-width:700px){#local-pdf .pa-grid{grid-template-columns:minmax(0,1fr)}#local-pdf .pa-line{min-width:272px;font-size:12px;padding:7px 4px;gap:2px}#local-pdf .pa-list{height:175px}#local-pdf .pa-info{padding:14px}#local-pdf .pa-nav input{max-width:175px}}
+
+
+#local-pdf .pa-info{position:relative;min-height:260px}
+#local-pdf .ov-badge{font-size:12px;line-height:1.5;color:#24574e;background:#deebe4;border-radius:5px;padding:3px 7px;display:inline-block;margin:0 0 6px}
+#local-pdf .ov-test{margin:9px 0;padding:10px 12px;background:#fffefb;border-radius:7px;border:1px solid #e3e8de}
+#local-pdf .ov-test strong{font-size:13px}
+#local-pdf .ov-test p{font-size:12px;margin:4px 0 0;color:#495b54}
+@container(min-width:701px){#local-pdf .pa-list{height:100%;min-height:262px;max-height:435px;contain:size}}
+
+#local-pdf .lr-inspect{padding-bottom:18px;border-bottom:1px solid #dadfd6;margin:0 0 22px}
+#local-pdf .lr-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0 12px;color:#315946}
+#local-pdf .lr-stats>div{background:#f3f5ef;padding:9px 15px;border-radius:8px}
+#local-pdf .lr-stats small{display:block;color:#526659;font-size:13px}
+#local-pdf .lr-stats strong{display:block;font-size:21px;letter-spacing:-.3px;margin-top:2px}
+@media(max-width:600px){#local-pdf .lr-stats{gap:5px}#local-pdf .lr-stats>div{padding:7px}#local-pdf .lr-stats small{font-size:11px;min-height:34px}#local-pdf .lr-stats strong{font-size:17px}}
+
+#local-pdf .cr-inspect{padding:2px 0 18px;border-bottom:1px solid #dce3dc;margin-bottom:20px;line-height:1.55}
+#local-pdf .cr-tag{font-size:13px;border-radius:6px;padding:4px 11px;color:#785126;background:#fbf2df}
+#local-pdf .cr-tag.compatible{color:#1c5a48;background:#e5f2ea}
+#local-pdf .cr-inspect p{margin:10px 0;font-size:14px}
+#local-pdf .cr-inspect .cr-meta{color:#60726a;font-size:13px}
+#local-pdf .cr-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:15px 0;font-variant-numeric:tabular-nums}
+#local-pdf .cr-summary div{padding:12px;background:#f2f6f3;border-radius:9px}
+#local-pdf .cr-summary strong{display:block;color:#1f5547;font-size:18px}
+#local-pdf .cr-summary span,#local-pdf .cr-summary small{font-size:13px;color:#52665c}
+#local-pdf .cr-grid{display:grid;grid-template-columns:1.25fr .8fr 1fr 1.1fr;text-align:right;font-size:14px;font-variant-numeric:tabular-nums;margin-top:14px}
+#local-pdf .cr-grid>*{padding:7px;border-bottom:1px solid #e3e9e6}
+#local-pdf .cr-grid>:nth-child(4n+1){text-align:left}
+#local-pdf .cr-grid small{color:#53685e;background:#f7f8f6;font-size:13px}
+#local-pdf .cr-grid .warn{color:#975a21}
+#local-pdf .cr-grid .ok{color:#22604b}
+#local-pdf .cr-action{font-weight:600;color:#31473c}
+@media(max-width:680px){#local-pdf .cr-summary{gap:4px}#local-pdf .cr-summary div{padding:6px}#local-pdf .cr-summary strong{font-size:14px}#local-pdf .cr-grid>*,#local-pdf .cr-summary small,#local-pdf .cr-summary span,#local-pdf .cr-grid small{font-size:11px;padding:4px 1px}}
+
+
+#local-pdf .ind-check{background:white;border-radius:9px;border:1px solid #dce4dc;padding:12px;margin:12px 0}
+#local-pdf .ind-check.pass{border-color:#9cc7b8}
+#local-pdf .ind-check canvas{display:block;width:100%;height:auto;margin:8px 0 4px}
+#local-pdf .ind-check p{font-size:12px;line-height:1.6;margin:7px 0 0}
+#local-pdf .ind-numbers{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+#local-pdf .ind-numbers div{padding:5px 8px;background:#f4f7f4;border-radius:5px}
+#local-pdf .ind-numbers span{font-size:12px;color:#577065;display:block}
+#local-pdf .ind-numbers b{font-size:14px;color:#1f584b;font-variant-numeric:tabular-nums}
+@container(min-width:701px){#local-pdf .pa-list{max-height:590px}}
+
+#local-pdf .model-check button{margin:10px 10px 0 0}#local-pdf .model-check {overflow-wrap:anywhere}

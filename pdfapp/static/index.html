@@ -10,6 +10,10 @@
   <link rel="stylesheet" href="/static/report.css">
   <script src="/static/report.js" defer></script>
   <script src="/static/report-workbench.js" defer></script>
+  <link rel="stylesheet" href="/static/local.css">
+  <script src="/static/local.js" defer></script>
+  <link rel="stylesheet" href="/static/comparison.css">
+  <script src="/static/comparison.js" defer></script>
   <script src="/static/app.js" defer></script>
   <script src="/static/imaging.js" defer></script>
   <script src="/static/mixture.js" defer></script>
@@ -49,11 +53,12 @@
           <div id="quick-upload-zone" class="quick-upload">
             <span class="upload-icon" aria-hidden="true">↑</span>
             <strong>拖放实验文件到这里</strong>
-            <p id="quick-file-summary">支持 G(r)、一维散射强度、二维探测器原图和整组序列</p>
+            <p id="quick-file-summary">单条 G(r) 自动读峰，2–12 条自动对比。带帧表走序列分析。也支持一维散射和二维原图。</p>
             <input id="quick-files" type="file" multiple aria-label="上传一组实验文件" class="quick-file-input">
             <label for="quick-files" class="quick-upload-button">选择文件并分析</label>
           </div>
-          <p class="section-help upload-hint">可同时上传本底、结构、标样和帧表。一维数据可附 .cfg 或 .instprm 自动读取实验条件。</p>
+          <details style="margin-top:12px"><summary>样品元素（G(r) 检索或结构复核）</summary><label class="section-help">内置参考库检索需要元素种类。上传结构时，仅在确定完整元素范围后填写，含其他元素的结构会被排除。<input id="quick-chemistry" placeholder="Si, Ni" maxlength="256" autocomplete="off"></label></details>
+          <p class="section-help upload-hint">G(r) 可附 1–3 份 CIF，按上传顺序记作 A、B、C，自动比较单相与多相。无表头曲线可配 paira-gr.json 实验清单。独立参考请命名为 substrate.gr（基底）或 amorphous.gr（非晶）。一维数据可附 .cfg 或 .instprm。</p>
         </div>
         <section id="quick-demos" aria-label="运行示例">
           <h3>运行示例</h3>
@@ -97,12 +102,14 @@
         <div id="quick-views" class="quick-views" aria-label="查看本次分析结果" hidden></div>
       </div>
     </section>
+    <section id="compare-pdf" aria-label="多样品结构对比" hidden></section>
+    <section id="local-pdf" aria-label="局部结构与峰表" hidden></section>
     <section id="analysis-report" class="analysis-report" aria-label="本次一键分析报告" hidden></section>
     <details id="quick-advanced" class="quick-advanced">
       <summary>高级参数与独立模块</summary>
       <nav class="toolstrip" aria-label="工作模式和示例">
         <div class="mode-switch" aria-label="工作模式">
-          <button type="button" id="mode-search" aria-pressed="true">已有 G(r) · 单相检索</button>
+          <button type="button" id="mode-search" aria-pressed="true">无 CIF · 理论谱检索</button>
           <button type="button" id="mode-mixture" aria-pressed="false">单相与双相比较</button>
           <button type="button" id="mode-imaging" aria-pressed="false">二维标定与积分</button>
           <button type="button" id="mode-reduce" aria-pressed="false">总散射归约</button>
@@ -168,9 +175,9 @@
             <strong>SrFe₂As₂ · 17 帧变温序列</strong><span>帧表与实验曲线 · 前往整组序列分析</span>
           </a>
         </section>
-        <details class="demo-section demo-negative" data-optional="duplicate" hidden>
+        <details class="demo-section demo-negative">
           <summary>检查异常输入</summary>
-          <button type="button" class="demo-item" data-example="duplicate">
+          <button type="button" class="demo-item" data-example="duplicate" data-optional="duplicate" hidden>
             <strong>样品与本底重复</strong><span>两份内容相同的文件 · 前往总散射归约</span>
           </button>
         </details>
@@ -249,6 +256,7 @@
           <div class="run-controls">
             <p id="input-readiness" class="section-help" role="status"></p>
             <button type="submit" id="run-button" class="primary">运行归约</button>
+            <button type="submit" id="auto-refit-button" class="secondary" hidden>按当前区间自动精修与判相</button>
             <button type="submit" id="analyze-button" class="secondary">归约并检索单相</button>
           </div>
         </form>
@@ -258,7 +266,7 @@
         <div class="panel-section result-header">
           <h2 id="result-title">单相候选比较</h2>
           <p id="run-engine" class="section-help" hidden></p>
-          <p id="stale-results" class="notice" hidden>输入或参数已更改。当前显示和导出的是上次成功运行的结果。</p>
+          <p id="stale-results" class="notice" hidden>输入、上游条件已变化或历史项目缺少实验记录。以下为旧结果，请重新计算。</p>
           <p id="result-inputs" class="section-help" hidden></p>
           <div id="result-overview" hidden></div>
           <div id="candidate-selection" hidden></div>
@@ -312,6 +320,6 @@
       </section>
     </div>
   </main>
-  <footer class="build-info">Paira · 0.5.3</footer>
+  <footer class="build-info">Paira · 正在检查计算服务</footer>
 </body>
 </html>

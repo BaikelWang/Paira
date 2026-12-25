@@ -57,16 +57,24 @@ def read_structure(text, rmax, *, assume_missing_adp=False):
     text = text.lstrip("\ufeff")
     source_format = "cif" if re.search(r"(?im)^\s*data_", text) else "pdffit"
     try:
-        parser = getParser(source_format)
+        from .crystal_input import CifParser
+        parser = CifParser() if source_format == "cif" else getParser(source_format)
         structure = parser.parse(text)
+    except InputError:
+        raise
     except Exception as exc:
+        if isinstance(exc.__context__,InputError):
+            raise exc.__context__ from exc
         raise InputError("invalid_structure", "结构解析失败。请检查 CIF/STRU 的晶胞、原子坐标及空间群。") from exc
     lattice = structure.lattice
     lengths = np.asarray(lattice.abcABG()[:3])
     volume = float(lattice.volume)
     images = (4.0 * np.pi / 3.0) * (rmax + float(min(lengths))) ** 3 / max(volume, 1e-12)
+    from . import crystal_input
+    limited=source_format=='cif' and crystal_input.joint_legacy and rmax<=10.001 and getattr(structure,'_joint_disorder',None) and volume>=1000.
     if not (
-        1 <= len(structure) <= 192
+        1 <= len(structure) <= (384 if limited else 256 if source_format=="cif" and rmax<=10
+                               and all(a.occupancy==1 for a in structure) else 192)
         and np.isfinite(lengths).all()
         and np.isfinite(volume)
         and min(lengths) >= 1
@@ -98,11 +106,22 @@ def read_structure(text, rmax, *, assume_missing_adp=False):
 def _fit_inputs(pdf_text, config):
     if not isinstance(config, dict):
         raise InputError("invalid_settings", "请提供当前工作流的参数。")
-    data, actual_step, weighted = read_observation(pdf_text)
+    data, actual_step, weighted = read_observation(pdf_text, max_rows=100000)
+    n_raw = len(data)
     rmin = number(config, "rmin", 0, 59)
     rmax = number(config, "rmax", 0.5, 60)
     if rmin >= rmax or rmin < data[0, 0] - 1e-7 or rmax > data[-1, 0] + 1e-7:
         raise InputError("r_range", f"拟合区间须在实验覆盖 {data[0, 0]:g}–{data[-1, 0]:g} Å 内。")
+    # Validate the whole measurement first. Only remove the distant tail,
+    # retaining the original origin and a 10 A buffer for termination ripples.
+    # Never decimate, extrapolate, or crop through a requested fit interval.
+    if n_raw - int(data[0, 0] == 0) > 20000:
+        stop = np.searchsorted(data[:, 0], rmax + 10. + 1.e-7, side="right")
+        if stop - int(data[0, 0] == 0) > 20000:
+            raise InputError("invalid_pdf_shape", "保留拟合区间及右侧缓冲后仍超过 20,000 个非零点，请缩短 r 上限。")
+        data = data[:stop].copy()
+        if not np.any(data[:, 1]):
+            raise InputError("empty_signal", "当前计算段没有有效信号。")
     if config.get("rstep") not in (None, ""):
         requested = number(config, "rstep", 0.001, 2)
         if not np.isclose(requested, actual_step, rtol=0.003, atol=2e-6):
@@ -124,6 +143,9 @@ def _fit_inputs(pdf_text, config):
         "rmin": rmin, "rmax": rmax, "rstep": actual_step, "qmax": qmax,
         "qdamp": qdamp, "qbroad": qbroad, "scale": scale, "delta2": delta2,
     }
+    if len(data) < n_raw:
+        grid = data[data[:,0]>0,0]
+        settings.update(input_points=n_raw, model_grid=[float(grid[0]), float(grid[-1]), len(grid)])
     return data, weighted, settings, enabled
 
 
@@ -156,6 +178,21 @@ def fit(pdf_text, structure_text, config, *, _prepared=None, uniform_lattice=Fal
     groups = _auto["groups"] if _auto else None
     cell = structure.lattice.abcABG()
     warnings = []
+    if "input_points" in settings:
+        warnings.append("长谱已核验全部 %d 点。保留原始步长，模型计算至 %.3f Å，共 %d 个非零点。拟合区间不变。" %
+                        (settings["input_points"], settings["model_grid"][1], settings["model_grid"][2]))
+    if getattr(structure,'_paira_site_types',None):
+        warnings.append('按整胞计数、化学式与 Z 核对位点后缀，元素映射为 '+ '、'.join(k+' → '+v for k,v in structure._paira_site_types.items())+'。未改写原始 CIF。')
+    if getattr(structure,'_paira_charged',False):
+        warnings.append('按 CIF 的氧化数表核对离子标签与整胞电中性，PDFfit2 计算沿用元素散射权重，未做离子散射因子修正。')
+    if getattr(structure,'_paira_rounded_thirds',False):
+        warnings.append("CIF 将特殊位置的 1/3 和 2/3 写成有限小数。按精确分数恢复，已核对所有位点重数和整胞化学式。原文件保留。")
+    if getattr(structure,"_paira_site_order",False):
+        warnings.append("CIF 的旧式重数字段按位点对称群阶解释。已核对每个轨道与整胞化学式，沿用原坐标和占位。")
+    if len(structure)>192:
+        warnings.append("大晶胞仅在 10 Å 内核验，当前结果不检验远程有序性。")
+    if getattr(structure,"_paira_explicit_origin",False):
+        warnings.append("按 CIF 明列的对称操作展开，原点与默认空间群设置不同。")
     removed_origin = bool(data[0, 0] == 0)
     if removed_origin:
         data = data[1:]
@@ -163,6 +200,10 @@ def fit(pdf_text, structure_text, config, *, _prepared=None, uniform_lattice=Fal
     fit_rmin = max(rmin, float(data[0, 0]))
     if fit_rmin >= rmax or np.count_nonzero((data[:, 0] >= fit_rmin - 1e-7) & (data[:, 0] <= rmax + 1e-7)) < 20:
         raise InputError("short_fit_window", "排除 r=0 后拟合区间至少需包含 20 个点，请扩大 r 窗。")
+    if getattr(structure,'_paira_centered',False):
+        warnings.append('显式 C 心三斜晶胞按平移展开，已检查化学式与 Z。')
+        if getattr(structure,'_paira_iso_column',False):
+            warnings.append('位移张量非正定，该晶胞使用 CIF 中的等效各向同性位移列。')
     if adp_assumptions:
         warnings.append("冻结候选缺失或全零的位移参数以 Uiso=0.005 Å² 作为模型假设，不代表测定值。")
     if enabled["adp"] and not groups and (
@@ -183,7 +224,7 @@ def fit(pdf_text, structure_text, config, *, _prepared=None, uniform_lattice=Fal
                 # A single scale for all cell axes gives every ranked phase the same DOF.
                 for i in (1, 2, 3):
                     engine.constrain(engine.lat(i), f"@1 * {float(cell[i-1]):.12g}")
-                engine.setpar(1, 1.0)
+                engine.setpar(1, seed["a"]/cell[0] if _auto and _auto.get("pooled") and "a" in seed else 1.0)
             else:
                 axes = _auto["axes"] if _auto else _lattice_groups(cell, system)
                 for parameter, group in enumerate(axes, start=1):
@@ -207,6 +248,14 @@ def fit(pdf_text, structure_text, config, *, _prepared=None, uniform_lattice=Fal
                 for i in sites:
                     for var in (engine.u11, engine.u22, engine.u33):
                         engine.constrain(var(i), "@%d" % (4+offset))
+                    if _auto and _auto.get("pooled"):
+                        # In CIF Uij axes an isotropic tensor carries reciprocal
+                        # angle cosines. The angle constraints are fixed throughout.
+                        tensor = structure[i-1].U / structure[i-1].Uisoequiv
+                        for row,col,var in [(0,1,engine.u12),(0,2,engine.u13),(1,2,engine.u23)]:
+                            coeff=float(tensor[row,col])
+                            if abs(coeff)>1.e-10:
+                                engine.constrain(var(i), "@%d * %.15f" % (4+offset,coeff))
                 u = prior_u[offset] if offset < len(prior_u) else engine.getvar(engine.u11(sites[0]))
                 engine.setpar(4+offset, max(float(u),.0001) if _auto else float(u))
         engine.pdfrange(1, fit_rmin, rmax)

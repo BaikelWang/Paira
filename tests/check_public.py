@@ -25,7 +25,11 @@ def exercise(base):
         check(not negative,'Expected rejection of duplicate inputs')
         return b if raw else json.loads(b)
     health=api('/api/health')
-    check(health=={'status':'ok','version':'0.5.3'},health)
+    check(health['status']=='ok' and health['version']=='0.6.25',health)
+    check(health['theory'] is None, 'expected the bundled catalogue')
+    check(isinstance(api('/api/examples')['optional'], list), 'optional examples')
+    home = api('/',raw=True)
+    check(b'data-quick-demo="gr-ni"' in home and b'data-optional="ni-raw" hidden' in home, 'example visibility')
     for u in ['/','/sequence','/static/app.js','/static/report-workbench.js','/static/style.css']:
         check(len(api(u,raw=True))>500,u)
     report('Paira',health['version'])
@@ -74,6 +78,8 @@ if __name__=='__main__':
     os.chdir(ROOT)
     with tempfile.TemporaryDirectory(prefix='pdfapp-test-') as td:
         env=dict(os.environ,PDFAPP_SEQUENCE_HOME=td+'/jobs',MPLCONFIGDIR=td+'/mpl',HOME=td,XDG_CACHE_HOME=td+'/cache')
+        env.pop('PAIRA_THEORY_DIR',None)
+        env.pop('PAIRA_VALIDATED_SNAPSHOT',None)
         with tempfile.TemporaryFile() as log:
             proc=subprocess.Popen([sys.executable,'-B','-m','pdfapp','--port','0'],cwd=ROOT,env=env,stdout=subprocess.PIPE,stderr=log)
             try:

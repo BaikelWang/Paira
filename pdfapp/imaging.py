@@ -238,6 +238,54 @@ def valid_pixels(arrays, mask, detector=None):
     return result
 
 
+def check_exposure(arrays, mask, config):
+    """Screen the common usable area. An unknown linear limit is never inferred from bit depth."""
+    limit = None
+    if config.get("saturation_limit") is not None:
+        limit = number(config, "saturation_limit", low=1.e-12)
+    checks = []
+    for data in arrays:
+        valid = data[~mask]
+        highest = float(np.max(valid))
+        plateau = int(np.count_nonzero(valid == highest))
+        # A repeated maximum is only evidence of possible clipping. Ask for review
+        # instead of quietly removing peaks from the radial profile.
+        if limit is not None and highest >= limit:
+            raise InputError("saturated_image", f"有效区域有 {np.count_nonzero(valid >= limit)} 个像素达到或超过设定上限 {limit:g}。请核对线性区、曝光和掩膜。")
+        if highest > 0 and plateau >= max(32, math.ceil(valid.size * .001)):
+            raise InputError("possible_clipping", f"有效区域有 {plateau} 个像素同为最大值 {highest:g}，疑似截顶。请核对原始计数及曝光或排除异常像素后重试。")
+        checks.append({"maximum": highest, "maximum_count": plateau})
+    return {"saturation_limit": limit, "frames": checks, "dark_field": "unknown", "flat_field": "unknown"}
+
+
+def check_priors(config, wave, distance_mm):
+    """Compare with separately recorded *effective* distance, not a motor setting."""
+    record = {}
+    if config.get("prior_wavelength_angstrom") is not None:
+        known = number(config, "prior_wavelength_angstrom", low=0.02, high=5)
+        record["prior_wavelength_angstrom"] = known
+        if not math.isclose(wave, known, rel_tol=1.e-6):
+            raise InputError("wavelength_conflict", "几何波长与独立采集记录不一致。请先统一波长，避免距离补偿波长误差。")
+    if config.get("prior_distance_mm") is not None or config.get("distance_tolerance_mm") is not None:
+        dist = number(config, "prior_distance_mm", low=5, high=50000)
+        tol = number(config, "distance_tolerance_mm", low=1.e-6, high=dist)
+        record.update(prior_distance_mm=dist, distance_tolerance_mm=tol)
+        if abs(distance_mm - dist) > tol + 1.e-9:
+            raise InputError("distance_conflict", f"距离 {distance_mm:.4f} mm 超出独立记录的 {dist:g} ± {tol:g} mm。请区分有效距离和电机读数。")
+    return record
+
+
+def measurement_warnings(priors, exposure):
+    notes = []
+    if "prior_wavelength_angstrom" not in priors or "prior_distance_mm" not in priors:
+        notes.append("波长和有效距离未完全交叉核对，低角区两者可互相补偿。请核对采集记录。")
+    if exposure["saturation_limit"] is None:
+        notes.append("未提供探测器线性上限，仅筛查明显截顶。暗场、平场校正状态未知。")
+    else:
+        notes.append("按给定上限检查了有效像素。暗场、平场校正状态未知。")
+    return notes
+
+
 def preview_image(pixels, mask, max_side=650):
     h, w = pixels.shape
     factor = max(1, math.ceil(max(h, w) / max_side))
@@ -435,7 +483,12 @@ def aps_radial_points(image, mask, ai, rings, center):
             if half < 2.4:
                 continue
             grid = np.linspace(radius - half, radius + half, round(half * 8) + 1)
-            curve = map_coordinates(image, [yc + grid * sn, xc + grid * cs], order=1)
+            # Reject a ray window if a masked neighbour would enter bilinear interpolation.
+            yy, xx = yc + grid * sn, xc + grid * cs
+            row, col = np.floor(yy).astype(int), np.floor(xx).astype(int)
+            if np.any(mask[row, col] | mask[row + 1, col] | mask[row, col + 1] | mask[row + 1, col + 1]):
+                continue
+            curve = map_coordinates(image, [yy, xx], order=1)
             peak = int(curve.argmax())
             if peak < 3 or peak >= len(grid) - 3:
                 continue
@@ -467,9 +520,10 @@ def fit_aps_geometry(image, mask, ai, start, rings, config, detector_name):
         points = aps_radial_points(image, mask, ai, rings[:limit], center)
         start, report = fit_ring_geometry(ai, start, points, rings, {
             **config, "fit_parameters": adjustable, "holdout_rings": selected_rings
-        })
+        }, panel_center=center)
         stage_results.append({"ring_limit": limit, "status": report["status"],
-                              "holdout_rms_q": report["holdout_rms_q"]})
+                              "holdout_rms_q": report["holdout_rms_q"],
+                              "sector_validation": report["sector_validation"]})
         if report["status"] != "passed":
             break
         geometry = geometry_json(detector_name, ai, start, image.shape)
@@ -499,7 +553,23 @@ def explicit_points(entries, shape, mask, n_rings):
     return points
 
 
-def fit_ring_geometry(ai, start, points, rings, config):
+def sector_split(ai, selected, panel_center):
+    """Withhold angular blocks before any fit; APS uses the same rays in every stage."""
+    if panel_center is not None:
+        cx, cy = panel_center
+        angle = np.degrees(np.arctan2(selected[:, 0] - cy, selected[:, 1] - cx)) % 360
+        return angle, [(0.,45.), (180.,225.)], "panel_xy_deg"
+    # A narrow arc can straddle ±180°. Unwrap at the largest empty azimuth gap.
+    angle = np.degrees(ai.chi(selected[:, 0].copy(), selected[:, 1].copy())) % 360
+    az = np.sort(angle)
+    cut = (np.argmax(np.diff(np.r_[az, az[0] + 360])) + 1) % len(az)
+    angle = (angle - az[cut]) % 360 + az[cut]
+    # Boundaries depend only on angular coverage, never on residuals.
+    edge = float(np.quantile(angle, .20))
+    return angle, [(float(az[cut]), edge)], "initial_chi_deg_unwrapped"
+
+
+def fit_ring_geometry(ai, start, points, rings, config, *, panel_center=None):
     expected = {"distance", "center_x", "center_y", "rot1", "rot2"}
     adjustable = config.get("fit_parameters", ["distance", "center_x", "center_y"])
     if (not isinstance(adjustable, list) or not adjustable or
@@ -516,16 +586,23 @@ def fit_ring_geometry(ai, start, points, rings, config):
     if not isinstance(held_rings, list) or len(held_rings) > len(rings):
         raise InputError("invalid_ring_points", "holdout_rings 须为 0 起算的环号数组。")
     held_rings = sorted({integer({"ring": ring}, "ring", high=len(rings)-1) for ring in held_rings})
-    available_rings = set(selected[:, 2].astype(int))
-    if set(held_rings) - available_rings:
+    available_rings = sorted({int(ring) for ring in selected[:, 2]})
+    if not held_rings and len(available_rings) >= 3:
+        held_rings = [available_rings[(len(available_rings)-1)//2]]
+    if set(held_rings) - set(available_rings):
         raise InputError("insufficient_ring_points", "预留整环无可用环点。请确认其可见性或手动补点。")
+    if not held_rings:
+        raise InputError("insufficient_ring_points", "至少需要三个可见环，其中一个整环留出，另两个用于拟合。")
     holdout |= np.isin(selected[:, 2], held_rings)
-    if not np.any(holdout):
-        holdout[4::5] = True
-    train = selected[~holdout, :3]
+    angle, boundaries, basis = sector_split(ai, selected, panel_center)
+    blocks = [(angle >= lo) & (angle < hi) & ~holdout for lo,hi in boundaries]
+    reserved = np.logical_or.reduce(blocks)
+    train = selected[~(holdout | reserved), :3]
     test = selected[holdout, :3]
-    if len(train) < max(8, 2 * len(indices)) or len(test) < 2 or len(set(train[:, 2])) < 2:
-        raise InputError("insufficient_ring_points", "标定至少需要跨两个环的八个训练点及两个留出点。请核对初值或手动取点。")
+    if (len(train) < max(8, 2 * len(indices)) or len(set(train[:, 2])) < 2 or
+            any(np.count_nonzero(test[:, 2] == ring) < 2 for ring in held_rings) or
+            any(len(set(selected[block,2])) < 2 for block in blocks)):
+        raise InputError("insufficient_ring_points", "整环及独立方位扇区留出后须有跨两环的至少八个训练点，每个留出环至少两点，各扇区至少跨两环。请核对初值、掩膜或补充环点。")
 
     def residual(parameters, rows):
         tth = ai.tth(rows[:, 0], rows[:, 1], param=list(parameters), path="cython")
@@ -557,7 +634,15 @@ def fit_ring_geometry(ai, start, points, rings, config):
     max_holdout = number(config, "max_holdout_rms_q", 0.025, low=1e-5, high=1.0)
     holdout_ring_rms = {str(ring): float(np.sqrt(np.mean(test_err[test[:, 2] == ring]**2)))
                         for ring in held_rings}
-    passed = holdout_rms <= max_holdout and all(error <= max_holdout for error in holdout_ring_rms.values())
+    sectors = []
+    for (lo, hi), block in zip(boundaries, blocks, strict=True):
+        err = residual(params, selected[block,:3])
+        sectors.append({"azimuth_deg":[lo, hi], "count":int(err.size),
+                        "rms_q":float(np.sqrt(np.mean(err**2))),"mean_delta_q":float(np.mean(err))})
+    sector_rows = selected[reserved,:3]
+    sector_err = residual(params, sector_rows)
+    passed = (holdout_rms <= max_holdout and all(error <= max_holdout for error in holdout_ring_rms.values())
+              and all(item["rms_q"] <= max_holdout for item in sectors))
     report = {
         "status": "passed" if passed else "review_required",
         "rms_q": float(np.sqrt(np.mean(train_err**2))), "holdout_rms_q": holdout_rms,
@@ -567,6 +652,9 @@ def fit_ring_geometry(ai, start, points, rings, config):
         "holdout_point_ring_ids": sorted({int(ring) for ring in test[:, 2]}),
         "holdout_rings": held_rings, "holdout_ring_rms_q": holdout_ring_rms,
         "train_points": records(train, train_err), "holdout_points": records(test, test_err),
+        "sector_validation": {"basis":basis, "sectors":sectors, "count":len(sector_rows),
+                              "rms_q":float(np.sqrt(np.mean(sector_err**2)))},
+        "sector_points": records(sector_rows, sector_err),
         "max_holdout_rms_q": max_holdout, "jacobian_condition": condition,
         "fit_parameters": adjustable, "fixed_wavelength": True, "fixed_rot3": True,
     }
@@ -616,6 +704,8 @@ def calibrate(image_path, config, *, mask_path=None):
         **possible,
     }
     initial, start_params = make_ai(start, shape)
+    check_priors(config, start["wavelength_angstrom"], start["distance_m"] * 1000)
+    exposure = check_exposure((frame.data,), mask, config)
     calibrant, rings = standard_rings(config.get("calibrant", "LaB6"), initial.wavelength)
     supplied = config.get("ring_points")
     mode = config.get("points_mode", "manual" if supplied is not None else "automatic")
@@ -637,14 +727,23 @@ def calibrate(image_path, config, *, mask_path=None):
             points.extend(automatic[i] for i in subset)
         fitted, report = fit_ring_geometry(initial, start_params, points, rings, config)
     geometry = geometry_json(detector_name, initial, fitted, shape)
+    priors = check_priors(config, geometry["wavelength_angstrom"], geometry["distance_m"] * 1000)
+    report["geometry_check"] = priors
+    warnings = measurement_warnings(priors, exposure)
+    if report["status"] != "passed":
+        warnings.insert(0, "留出环或方位扇区偏差超出设定阈值，请复核后再使用几何。")
+    if report.get("strategy") == "aps_11idb_radial" and "prior_wavelength_angstrom" not in priors:
+        report["status"] = "review_required"
+        warnings.insert(0, "APS 分段拟合可用距离补偿错误的波长。请在读取设置中填写采集记录波长，核对后重新标定。")
     ai, _ = make_ai(geometry, shape)
     return {
         "preview": preview_image(frame.data, mask), "geometry": geometry, "poni_text": as_poni(geometry),
         "rings": ring_overlay(ai, shape, rings),
         "calibration": {**report, "calibrant": calibrant, "point_source": mode},
-        "settings": {"mask_sha256": file_digest(mask_path), "image_sha256": file_digest(image_path)},
+        "settings": {"mask_sha256": file_digest(mask_path), "image_sha256": file_digest(image_path),
+                     "geometry_check": priors, "exposure": exposure},
         "summary": {**frame_summary(frame), "masked_pixels": int(np.count_nonzero(mask))},
-        "warnings": [] if report["status"] == "passed" else ["留出环点偏差超出设定阈值，请复核后再使用几何。"],
+        "warnings": warnings,
     }
 
 
@@ -687,6 +786,27 @@ def reference_aps_mask(profile, sample_hash, background_hash, shape):
     return mask, sha256(buffer.getvalue()).hexdigest()
 
 
+def azimuth_scatter(ai, pixels, normalization, options):
+    """Unweighted variation of sample intensity across illuminated sectors per bin.
+
+    This is a heterogeneity diagnostic, never a replacement for counting errors.
+    """
+    params = {key:value for key,value in options.items() if key not in ("npt", "error_model")}
+    res = ai.integrate2d_ng(pixels, npt_rad=options["npt"], npt_azim=8,
+                            normalization_factor=normalization, **params)
+    valid = (res.count >= 1.) & np.isfinite(res.intensity)
+    active = valid.sum(axis=0)
+    intensity = np.where(valid, res.intensity, 0.).astype(float)
+    mean = intensity.sum(axis=0) / np.maximum(active, 1)
+    ss = np.where(valid, (intensity - mean)**2, 0.).sum(axis=0)
+    enough = (active >= 2) & (mean > 0)
+    cv = np.sqrt(ss[enough] / (active[enough]-1)) / mean[enough]
+    return {"azimuth_centers_deg": res.azimuthal.tolist(), "bins_per_sector": valid.sum(axis=1).tolist(),
+            "bins_compared": int(len(cv)), "median_cv": float(np.median(cv)) if len(cv) else None,
+            "p95_cv": float(np.quantile(cv, .95)) if len(cv) else None,
+            "basis": "sample_before_background; unweighted sector SD/mean; >=1 pixel per sector; >=2 sectors"}
+
+
 def integrate(image_path, config, *, mask_path=None, background_path=None):
     config = config_object(config)
     frame = load_frame(image_path, config)
@@ -698,6 +818,10 @@ def integrate(image_path, config, *, mask_path=None, background_path=None):
     geo = poni_geometry(poni, shape) if geo is None else geo
     ai, params = make_ai(geo, shape)
     geometry = geometry_json(geo["detector"], ai, params, shape)
+    priors = check_priors(config, geometry["wavelength_angstrom"], geometry["distance_m"] * 1000)
+    if config.get("wavelength_angstrom") is not None and not math.isclose(
+            number(config, "wavelength_angstrom"), geometry["wavelength_angstrom"], rel_tol=1.e-6):
+        raise InputError("wavelength_conflict", "当前填写波长与积分几何不一致，请核对几何文件或重新标定。")
     background = load_frame(background_path, config, "background_") if background_path else None
     if background is not None and background.data.shape != shape:
         raise InputError("background_geometry_mismatch", "样品与背景图必须采用相同探测器尺寸和已确认的同一几何。")
@@ -723,6 +847,7 @@ def integrate(image_path, config, *, mask_path=None, background_path=None):
         mask_hash = file_digest(mask_path)
         mask_recipe = None
     mask = valid_pixels(arrays, selected_mask, ai.detector)
+    exposure = check_exposure(arrays, mask, config)
 
     npt = integer(config, "npt", 1600, low=16, high=50_000)
     unit, method = config.get("unit", "q_inv_a"), config.get("pixel_split", "no")
@@ -762,6 +887,14 @@ def integrate(image_path, config, *, mask_path=None, background_path=None):
         raise InputError("empty_integration", "该积分区间没有足够的有效图像覆盖。")
 
     axis = sample_curve.radial[keep]
+    # Trim only the outside of the aperture. Internal missing bins cannot be
+    # treated as a continuous measured interval when passed to PDF reduction.
+    observed = np.flatnonzero(keep)
+    breaks = np.flatnonzero(np.diff(observed) > 1)
+    internal_gaps = [{"first_missing": float(sample_curve.radial[observed[i]+1]),
+                      "last_missing": float(sample_curve.radial[observed[i+1]-1]),
+                      "bins": int(observed[i+1]-observed[i]-1)} for i in breaks]
+    gap_bins = sum(x["bins"] for x in internal_gaps)
     sample_rows = np.column_stack((axis, sample_curve.intensity[keep], sample_curve.sigma[keep]))
     background_rows = np.column_stack((axis, bg_curve.intensity[keep], bg_curve.sigma[keep])) if background else None
     corrected = None
@@ -769,10 +902,19 @@ def integrate(image_path, config, *, mask_path=None, background_path=None):
         corrected = np.column_stack((axis, sample_rows[:, 1] - scale * background_rows[:, 1],
                                      np.hypot(sample_rows[:, 2], scale * background_rows[:, 2])))
     warnings = ["不确定度为泊松计数模型估计，不含归约、背景比例与几何系统误差。"]
+    warnings.extend(measurement_warnings(priors, exposure))
+    try:
+        pixels = np.require(frame.data, dtype=frame.data.dtype.newbyteorder("="), requirements=("C","W"))
+        scatter = azimuth_scatter(ai, pixels, sample_norm, integrate_options)
+    except (TypeError, ValueError, RuntimeError, OverflowError, AttributeError) as exc:
+        scatter = {"unavailable": type(exc).__name__}
+        warnings.append("当前积分方法未能返回扇区强度差异，请核对探测器覆盖。")
     if background:
         warnings.append("样品与背景调用同一几何和掩膜，须按采集记录确认它们来自匹配的测量条件。")
-    if not np.all(keep):
-        warnings.append("空积分区间已保留为覆盖缺口，请查看有效点数和实际范围。")
+    if gap_bins:
+        warnings.insert(0, f"实测轴内部有 {len(internal_gaps)} 段缺口（{gap_bins} 点）。仅保留实测值，已暂停连续归约。请调整积分范围、点数或掩膜。")
+    if np.count_nonzero(~keep) > gap_bins:
+        warnings.append("积分两端未覆盖的点已去除，请核对实际范围。")
     return {
         "preview": preview_image(frame.data, mask), "geometry": geometry, "poni_text": as_poni(geometry),
         "curves": {"sample": sample_rows.tolist(), "background": background_rows.tolist() if background else None,
@@ -781,9 +923,13 @@ def integrate(image_path, config, *, mask_path=None, background_path=None):
                      "solid_angle": solid_angle, "polarization_factor": polarization, "pixel_split": method,
                      "normalization_factor": sample_norm, "background_normalization_factor": background_norm,
                      "background_scale": scale, "mask_sha256": mask_hash, "mask_recipe": mask_recipe,
+                     "geometry_check": priors, "exposure": exposure, "internal_gap_bins": gap_bins,
                      "image_sha256": sample_hash, "background_sha256": background_hash},
         "summary": {**frame_summary(frame), "background": frame_summary(background) if background else None,
                     "masked_pixels": int(np.count_nonzero(mask)), "valid_bins": int(np.count_nonzero(keep)),
+                    "effective_pixel_counts": sample_curve.count[keep].tolist(),
+                    "sample_sector_scatter": scatter,
+                    "internal_gap_bins": gap_bins, "internal_gaps": internal_gaps, "reduction_ready": not gap_bins,
                     "excluded_bins": int(np.count_nonzero(~keep)), "actual_axis_range": [float(axis[0]), float(axis[-1])],
                     "maximum_axis_step": float(np.max(np.diff(axis))), "pyfai_version": version("pyFAI")},
         "warnings": warnings,

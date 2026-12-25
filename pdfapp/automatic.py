@@ -14,6 +14,7 @@ from diffpy.structure.spacegroups import get_space_group
 from diffpy.structure.symmetryutilities import SymmetryConstraints
 
 from .common import InputError
+from .folds import independent
 from .refinement import _fit_inputs, _lattice_groups, read_structure, fit
 
 _KEYS = ("scale", "lattice", "adp", "qdamp", "delta2")
@@ -120,14 +121,59 @@ def _physical(result, nearest):
         raise InputError("width","最近邻峰宽不满足正值条件。")
 
 
-def select_model(pdf_text, structure_text, config, *, estimate_qdamp):
+def select_model(pdf_text, structure_text, config, *, estimate_qdamp, expanded_catalog=False):
+    import time
+    started=time.monotonic()
     data,weighted,settings,requested = _fit_inputs(pdf_text,config)
     # A nonzero number can be the demo's refinable seed. A value from
     # the instrument header (estimate_qdamp=False) always takes priority.
     try_damping = estimate_qdamp and (settings["qdamp"]==0 or requested["qdamp"])
     parsed=read_structure(structure_text,settings["rmax"],assume_missing_adp=True)
     structure,_,_,system,_ = parsed
-    axes,uniform,groups=_constraints(structure,system)
+    if expanded_catalog:
+        # The frozen fully expanded STRU uses P1. Never infer independent axes
+        # or sites from that placeholder. Tie all equivalent atoms conservatively.
+        axes,uniform,groups=((1,2,3),),True,[]
+        by_species={}
+        for index,atom in enumerate(structure,1):
+            by_species.setdefault(atom.element,[]).append(index)
+        if (len(by_species)<=3 and len(structure)<=96 and
+            np.allclose(structure.lattice.abcABG()[3:],90.,atol=1.e-5,rtol=0) and
+            all(np.allclose(a.U,np.eye(3)*a.Uisoequiv,atol=1.e-7) for a in structure) and
+            all(np.ptp([structure[i-1].Uisoequiv for i in indices])<1e-7
+                for indices in by_species.values())):
+            groups=list(by_species.values())
+    else:
+        axes,uniform,groups=_constraints(structure,system)
+    # Fully expanded structures lacking reliable displacement data are a
+    # special case. Preserve metric ratios, without asserting a space group.
+    pooled=False
+    if (not expanded_catalog and system=="TRICLINIC" and parsed[2]=="cif"
+            and getattr(getattr(structure,"_pdfapp_spacegroup",None),"number",None)==1
+            and 4<=len(structure)<=96 and parsed[4]==len(structure)
+            and all(a.occupancy==1 for a in structure)):
+        sites={}
+        for i,atom in enumerate(structure,1):
+            sites.setdefault(atom.element,[]).append(i)
+        cell=np.array(structure.lattice.abcABG())
+        equal=any(abs(cell[i]-cell[j])<1.e-6 for i,j in [(0,1),(1,2),(0,2)])
+        if equal and 2<=len(sites)<=3:
+            axes,uniform,groups=((1,2,3),),True,list(sites.values())
+            pooled=True
+    elements={str(a.element).capitalize() for a in structure}
+    rb=structure.lattice.recbase
+    metric=(rb.T@rb)/np.outer(np.linalg.norm(rb,axis=0),np.linalg.norm(rb,axis=0))
+    # Even if a molecular CIF holds anisotropic U tensors, keep the cell fixed.
+    molecular=(not expanded_catalog and parsed[2]=="cif" and 8<=len(structure)<=96
+               and {"C","H"}<=elements and elements<={"C","H","N","O","S","P","F","Cl","Br"}
+               and all(a.occupancy==1 for a in structure))
+    if molecular and not all(a.Uisoequiv>0 and np.allclose(a.U,a.Uisoequiv*metric,atol=1.e-7) for a in structure):
+        groups=[]
+    elif molecular:
+        # No unrestricted strain of molecules at fixed fractional coordinates.
+        # Test a pooled isotropic width under the existing held-out criterion.
+        groups=[list(range(1,len(structure)+1))]
+        pooled=True
     nearest=_nearest(structure)
     meta=getattr(structure,"pdffit",{}) or {}
     if meta.get("delta2",0) and not settings["delta2"]:
@@ -147,10 +193,30 @@ def select_model(pdf_text, structure_text, config, *, estimate_qdamp):
     intervals=[[float(r[test][0]),float(r[test][-1])] for _,_,test in folds]
     def run(keys,obs,prev):
         flags={key:key in keys for key in _KEYS}
-        return fit(pdf_text,structure_text,config,
-                   _prepared=(obs,weighted if obs is data else True,settings,flags),
-                   uniform_lattice=uniform,assume_missing_adp=True,
-                   _auto={"structure":parsed,"seed":prev,"groups":groups,"axes":axes})
+        def one(params,model,seed):
+            return fit(pdf_text,structure_text,config,
+                       _prepared=(obs,weighted if obs is data else True,model,params),
+                       uniform_lattice=uniform,assume_missing_adp=True,
+                       _auto={"structure":parsed,"seed":seed,"groups":groups,"axes":axes,"pooled":pooled})
+        try:
+            return one(flags,settings,prev)
+        except InputError as exc:
+            # A short train fold can be insensitive to the damping derivative
+            # near zero. Keep the fold's own previous Qdamp, solve the width
+            # first, then re-release Qdamp. No full-scan values enter a fold.
+            if not (not expanded_catalog and pooled and flags["delta2"] and flags["qdamp"]
+                    and "singular" in str(exc.__cause__).lower() and prev.get("qdamp",0)>0):
+                raise
+            locked=one(dict(flags,qdamp=False),dict(settings,qdamp=prev["qdamp"]),prev)
+            _physical(locked,nearest)
+            try:
+                refined=one(flags,settings,locked["summary"])
+                _physical(refined,nearest)
+                refined["summary"]["damping_retry"]="reopened"
+                return refined
+            except InputError:
+                locked["summary"]["damping_retry"]="kept"
+                return locked
     def skip(step,reason):
         checks.append(dict(step=step,accepted=False,reason=reason))
     def evaluate(keys,parent,step):
@@ -163,8 +229,11 @@ def select_model(pdf_text, structure_text, config, *, estimate_qdamp):
         if parent and folds and (r[folds[0][1]][-1]-r[folds[0][1]][0]) < 4*dof*max(dr,np.pi/settings["qmax"]):
             entry["reason"]="训练区的有效分辨单元过少，保留较简模型。"
             return None
+        # For long data or many sites the HTTP fit worker is an isolated process group.
+        parallel = expanded_catalog or len(structure) >= 32 or len(data) >= 8000
+        trials=independent(run,keys,data,folds,prev,parallel)
         try:
-            full=run(keys,data,prev[0])
+            full=next(trials)
             _physical(full,nearest)
             entry["full_rw"]=full["summary"]["rw"]
             if parent and entry["full_rw"]>=parent["entry"]["full_rw"]-1.e-10:
@@ -174,9 +243,11 @@ def select_model(pdf_text, structure_text, config, *, estimate_qdamp):
             sums=np.zeros((2,2))
             scores=[]
             for j,(x,use,test) in enumerate(folds):
-                trained=run(keys,x,prev[j+1])
+                trained=next(trials)
                 _physical(trained,nearest)
                 seeds.append(trained["summary"])
+                if trained["summary"].get("damping_retry"):
+                    entry.setdefault("retry_folds",[]).append([j+1,trained["summary"]["damping_retry"]])
                 curve=np.asarray(trained["curves"]["fit"])
                 ids=np.rint((curve[:,0]-r[0])/dr).astype(int)
                 if not np.allclose(r[ids],curve[:,0],atol=1.e-6):
@@ -212,6 +283,8 @@ def select_model(pdf_text, structure_text, config, *, estimate_qdamp):
             entry["reason"]=e.message
             if not parent: raise
             return None
+        finally:
+            trials.close()
     def choose(best,attempts):
         valid=[row for row in attempts if row is not None]
         if not valid:return best
@@ -232,9 +305,13 @@ def select_model(pdf_text, structure_text, config, *, estimate_qdamp):
         folds=[]; intervals=[]; checks.clear()
         best=evaluate(["scale"],None,"baseline")
     best["entry"].update(accepted=True,reason="先校正整体强度比例。")
+    reference=np.asarray(best["full"]["curves"]["fit"])
     baseline=best["entry"]["full_rw"]
     if folds:
-        best=choose(best,[evaluate(best["keys"]+["lattice"],best,"lattice")])
+        if molecular:
+            skip("lattice","分子结构固定输入晶胞，避免任意伸缩分子内键长。")
+        else:
+            best=choose(best,[evaluate(best["keys"]+["lattice"],best,"lattice")])
         pool=[]
         if groups:pool.append("adp")
         else:skip("adp","缺乏安全的等价位移分组，保留结构中的位移张量。")
@@ -249,7 +326,7 @@ def select_model(pdf_text, structure_text, config, *, estimate_qdamp):
                 break
             best=winner
             pool=[k for k in pool if k not in release]
-        if "lattice" not in release and len(release)>1:
+        if not molecular and "lattice" not in release and len(release)>1:
             best=choose(best,[evaluate(best["keys"]+["lattice"],best,"lattice")])
         if not groups:
             skip("delta2","缺乏安全的位移分组，不单独放开 δ₂。")
@@ -265,12 +342,14 @@ def select_model(pdf_text, structure_text, config, *, estimate_qdamp):
             best=choose(best,[evaluate(best["keys"]+["delta2"],best,"delta2")])
     result=best["full"]
     names=["=".join("abc"[i-1] for i in group) for group in axes]
-    reasons=["固定原子坐标、占位、晶胞角和 Qbroad。",
+    reasons=["前序试配固定坐标，全程固定占位、晶胞角和 Qbroad。",
              ("等比缩放三轴。" if uniform else "晶轴约束为 "+"、".join(names)+"。")
              if "lattice" in release else "固定输入晶格。"]
-    if "adp" in release:
+    if "adp" in release and molecular:
+        reasons.append("分子内各位点共用一个有效各向同性位移参数，仅作为峰宽近似。")
+    elif "adp" in release:
         desc=["U%d 对应 %s 位点 %s"%(i+1,structure[g[0]-1].element,",".join(map(str,g))) for i,g in enumerate(groups)]
-        reasons.append("等价位点共用各向同性位移，"+"，".join(desc)+"。")
+        reasons.append(("同元素共用各向同性位移，" if expanded_catalog or pooled else "等价位点共用各向同性位移，")+"，".join(desc)+"。")
     else:reasons.append("固定位移参数。")
     if "delta2" in release:
         joint=best["entry"]["step"]=="adp+delta2"
@@ -279,10 +358,21 @@ def select_model(pdf_text, structure_text, config, *, estimate_qdamp):
     if not folds:result["warnings"].append("缺少足够的分段验证范围或 Qmax，保守地只调整比例。")
     if try_damping and "qdamp" not in release:
         result["warnings"].append("未获得可靠的仪器阻尼估计，请用同几何标样校验。")
-    result["fit_strategy"]=dict(mode="automatic",policy="blocked_v1",fit_parameters=list(release),
+    if molecular:
+        reasons.append("按含碳氢的分子结构试配，固定输入晶胞、键几何及占位。")
+    elif pooled:
+        reasons.append("P1 展开坐标且全部位移参数缺失。保留输入轴比，按元素试配各向同性位移，以分段留出结果决定是否采用。此阶段未推断新空间群。")
+    result["fit_strategy"]=dict(pooled_metric=pooled,molecular=molecular,mode="automatic",policy="blocked_v1",fit_parameters=list(release),
         checks=checks,baseline_rw=baseline,release_order=release,
         release_stages=["scale" if check["step"]=="baseline" else check["step"] for check in checks if check["accepted"]],
         fold_ranges=intervals,gap=float(gap),
         cv_rw=best["entry"].get("holdout_rw"),nearest_pair=nearest,constraints=reasons,
         adp_groups=groups if "adp" in release else [],system=system,heldout_origin="same_scan_forward")
+    if not expanded_catalog and parsed[2]=="cif" and len(elements)>1:
+        from .short_range import refine
+        if any(t.get("retry_folds") for t in checks) or result["summary"].get("damping_retry"):
+            reasons.append("联合试配出现奇异矩阵，先固定本段的 Qdamp 求解相关运动，再尝试联合释放。")
+        refine(result,structure_text,data,weighted,folds,best["seeds"],reference)
+        from .coordinates import refine as refine_sites
+        refine_sites(result,structure,structure_text,data,weighted,folds,best["seeds"],started)
     return result

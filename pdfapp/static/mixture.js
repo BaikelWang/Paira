@@ -16,11 +16,12 @@ function startMixture(source) {
   if ((prior.run || Object.keys(prior.files).length)
       && !window.confirm('双相比较已经有数据与结果。用当前实验曲线替换？')) return;
   const ws=newWorkspace('mixture'), run=source.run;
-  ws.files.gr_text={text:run.request.gr_text,name:run.names.gr_text};
+  ws.files.gr_text={text:run.request.gr_text,name:run.names.gr_text,experiment:run.result.experiment,normalized:run.result.normalized_gr_text};
   for(const key of ['elements','rmin','rmax','qmax','qdamp','qbroad']){
     if(run.request.config[key]!==undefined)ws.config[key]=run.request.config[key];
   }
-  ws.config.window=run.result.lineage?.reduction_settings?.window || 'none';
+  ws.config.window=run.result.experiment?.window ?? run.request.config.window ?? run.result.lineage?.reduction_settings?.window ?? '';
+  ws.config.soper_lorch_width=run.result.experiment?.soper_lorch_width ?? '';
   ws.qmaxSource=run.result.lineage?.reduction_settings ? 'reduction' : 'saved';
   ws.upstream=run.result.lineage;
   ws.example={title:'沿用单相检索的实验曲线',provenance:run.names.gr_text};

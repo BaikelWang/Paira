@@ -87,7 +87,7 @@ function readPatternMetadata(file) {
   const wavelength = declaredWavelength ?? energyWavelength;
   const conflict = q && tt || ['dataformat','axis','axis_unit','wavelength','energy_kev','mode','outputtype',
     'composition','density','density_g_cm3','mass_density_g_cm3','qmin','qmax','qmaxinst','bgscale',
-    'background_scale','backgroundfile'].some(key => (fields.get(key)?.size || 0) > 1) ||
+    'background_scale','backgroundfile','ruland','scale_from','transmission','blank_geometry','monitor_counts','exposure_s','incident_flux','count_unit'].some(key => (fields.get(key)?.size || 0) > 1) ||
     (declaredWavelength > 0 && energyWavelength > 0 &&
       Math.abs(declaredWavelength-energyWavelength) > 0.0001*declaredWavelength);
   const result = {
@@ -96,6 +96,8 @@ function readPatternMetadata(file) {
     density: number('mass_density_g_cm3') ?? number('density_g_cm3') ??
       (['g/cm3','g/cm^3','g/cm³'].includes(value('density_unit').toLowerCase()) ? number('density') : null),
     qmin: number('qmin'), qmax: number('qmax'), qmaxinst: number('qmaxinst'),
+    ruland:number('ruland'),scaleFrom:number('scale_from'),
+    transmission:number('transmission'),blankGeometry:value('blank_geometry').toLowerCase(),monitor:number('monitor_counts'),exposure:number('exposure_s'),flux:number('incident_flux'),countUnit:value('count_unit').toLowerCase(),
     backgroundScale: number('background_scale') ?? number('bgscale'),
     backgroundName: value('backgroundfile').replace(/^["']|["']$/g,'').split(/[\\/]/).at(-1),
     unsupported: format === 'qnm' || ['nm^-1','1/nm','nm⁻¹'].includes(unit) ||
@@ -109,7 +111,7 @@ function readPatternMetadata(file) {
 
 function planReduction(sampleFile, backgroundFile) {
   const empty = { axis:'', axis_unit:'', wavelength:'', composition:'', density:'',
-    background_scale:'', qmin:0.5, qmax:'', rmax:20, rstep:0.02, window:'none' };
+    background_scale:'', qmaxinst:'', ruland:'',scale_from:'',scale_tolerance:'', qmin:0.5, qmax:'', rmax:20, rstep:0.02, window:'none' };
   if (!sampleFile || !backgroundFile) return null;
   const sample = readPatternMetadata(sampleFile);
   const background = readPatternMetadata(backgroundFile);
@@ -121,7 +123,7 @@ function planReduction(sampleFile, backgroundFile) {
     return bad('样品与本底的横轴和强度相同，请换用独立测量的本底。');
   }
   if (sample.unsupported || background.unsupported) {
-    return bad('表头标明了当前一维归约不适用的数据类型或单位。请选择 Q（Å⁻¹）或 2θ（°）的 X 射线强度。');
+    return bad('表头标明了当前一维归约不适用的数据类型或单位。请选择 Q（1/Å）或 2θ（°）的 X 射线强度。');
   }
   if (sample.conflict || background.conflict || (sample.axis && background.axis && sample.axis !== background.axis)
       || (sample.wavelength > 0 && background.wavelength > 0 &&
@@ -136,16 +138,32 @@ function planReduction(sampleFile, backgroundFile) {
   if (recipe) return { config: {...recipe.config}, source: recipe.label+' · 已核对的原文件配方',
     profile: recipe.id, coverage, automatic: true };
   const pairedByHeader = sample.backgroundName === backgroundFile.name;
-  const upper = sample.qmax > 0 && coverage ? Math.min(sample.qmax,
-    sample.qmaxinst > 0 ? sample.qmaxinst : Infinity,coverage[1]) : '';
+  const upper = sample.qmax ?? '';
+  const dose = x => x.countUnit!=='counts' ? null : x.monitor>0 ? x.monitor :
+     x.exposure>0 && x.flux>0 ? x.exposure*x.flux : null;
+  const matchedDose = (sample.monitor>0)===(background.monitor>0) && dose(sample)>0 && dose(background)>0;
+  const downstream=sample.blankGeometry==='downstream' && background.blankGeometry==='downstream';
+  if (sample.countUnit && background.countUnit && sample.countUnit!==background.countUnit)return bad('两份文件的计数单位不同，请先统一曝光和通量处理。');
+  if ((sample.blankGeometry==='downstream')!==(background.blankGeometry==='downstream'))return bad('后置空白声明不一致，请确认两次采集的几何。');
+  if (downstream && ![sample.transmission,background.transmission].every(v=>v>0 && v<=1))return bad('后置空白修正需要两份透射率记录。');
+  const transmissionRatio=downstream?sample.transmission/background.transmission:1;
+  const ratio=matchedDose?dose(sample)/dose(background)*transmissionRatio:null;
+  const doseNote=matchedDose?'监视器或曝光通量比 '+formatValue(dose(sample)/dose(background))+(downstream?' × 后置透射比 '+formatValue(transmissionRatio):''):'';
+  if ((sample.countUnit==='counts'||background.countUnit==='counts') && !matchedDose &&
+      sample.backgroundScale==null && (sample.monitor || background.monitor || sample.exposure!==background.exposure))
+    return bad('原始计数的监视器或剂量记录不完整，请补充两侧记录或提供已校正的倍率。');
+  if ((sample.qmax!=null && sample.qmax<=0) || (sample.qmaxinst!=null && sample.qmaxinst<=0))return bad('请核对空白、Q 范围或响应参数。');
+  if (sample.ruland!=null && !(wavelength>0)) return bad('使用 Ruland 修正需提供波长（Å）。');
+  if (sample.scaleFrom!=null && sample.ruland==null) return bad('请先确认 Ruland 修正条件。');
+  if (sample.backgroundScale!=null && sample.backgroundScale<0) return bad('背景倍率不得为负。');
   const config = {...empty,axis,axis_unit: axis === 'q' ? '1/angstrom' : axis === 'two_theta' ? 'degrees' : '',
     wavelength: wavelength > 0 ? wavelength : '', composition: sample.composition,
     density: sample.density > 0 ? sample.density : '',
-    background_scale: pairedByHeader && sample.backgroundScale !== null && sample.backgroundScale >= 0
-      ? sample.backgroundScale : '',
+    qmaxinst:sample.qmaxinst ?? '',ruland:sample.ruland ?? '',scale_from:sample.scaleFrom ?? '',
+    background_scale: pairedByHeader ? (sample.backgroundScale ?? ratio ?? '') : '',
     qmin: coverage ? Math.max(sample.qmin ?? 0.5, coverage[0]) : (sample.qmin ?? 0.5), qmax: upper };
   const automatic = Boolean(pairedByHeader && sample.axis && coverage && !requiredReductionFields(config).length);
-  return {config,source: automatic ? '文件表头 · 已核对本底文件名' :
+  return {config,doseRatio:ratio,doseNote,source: automatic ? '文件表头 · 已核对本底文件名'+(matchedDose && sample.backgroundScale==null?' · '+doseNote:'') :
     (axis || sample.composition ? '文件表头 · 待补齐条件' : null), coverage, automatic};
 }
 
@@ -167,8 +185,10 @@ function requiredReductionFields(config) {
   if (config.axis === 'two_theta' && !(config.wavelength > 0)) fields.push('wavelength');
   if (!config.composition?.trim()) fields.push('composition');
   if (!(config.density > 0)) fields.push('density');
-  if (!Number.isFinite(config.background_scale) || config.background_scale < 0) fields.push('background_scale');
-  if (!(config.qmax > config.qmin)) fields.push('qmax');
+  const joint = !config.reduction_method || ['joint','balanced'].includes(config.reduction_method);
+  if (!(joint && config.background_scale==='') && (!Number.isFinite(config.background_scale) || config.background_scale<0)) fields.push('background_scale');
+  if (!(joint && config.qmax==='') && !(config.qmax>config.qmin)) fields.push('qmax');
+  if (config.ruland && !(config.wavelength>0) && config.axis==='q') fields.push('wavelength');
   return fields;
 }
 
@@ -186,12 +206,14 @@ const ui = Object.fromEntries([
 const numeric = (key, label, initial, options = {}) => ({ key, label, initial, type: 'number', ...options });
 const checkbox = (key, label, initial = false) => ({ key, label, initial, type: 'checkbox' });
 const choices = (key, label, initial, options) => ({ key, label, initial, options, type: 'select' });
+let hasTheoryLibrary = false;
+const needsElements = mode => mode === 'mixture' || (mode === 'search' && !hasTheoryLibrary);
 const MODES = {
   search: {
-    action: '检索并拟合', title: '单相候选比较', description: '选择已归约的实验 X 射线 G(r)，填写元素即可比较单相候选。无需上传 CIF。',
+    action: '检索并自动精修', title: '单相候选比较', description: '上传 X 射线 G(r) 并提供元素种类。加载 COD 理论谱库后，也可以不限定元素检索。',
     files: [{ key: 'gr_text', label: '实测曲线', accept: '.gr,.dat,.txt,.csv,.tsv,.xy,.xye,.dofr' }],
     fields: [
-      { key: 'elements', label: '元素种类', type: 'text', initial: '', placeholder: '例如 Ni 或 Si,O' },
+      { key: 'elements', label: '元素种类', required: false, type: 'text', initial: '', placeholder: '例如 Ni 或 Si,O' },
       numeric('qmax', '实验 Qmax（1/Å）', '', { required: false, min: 0, placeholder: '未知可留空' }),
       numeric('rmin', '拟合 r 下限（Å）', '', { required: false, min: 0, placeholder: '自动' }),
       numeric('rmax', '拟合 r 上限（Å）', '', { required: false, min: 0, placeholder: '自动' }),
@@ -210,10 +232,15 @@ const MODES = {
       numeric('wavelength', '波长（Å）', '', { min: 0, required: false }),
       { key: 'composition', type: 'text', label: '化学组成', initial: '', placeholder: '例如 SiO2' },
       numeric('density', '质量密度（g/cm³）', '', { min: 0 }),
-      numeric('background_scale', '背景倍率', 1, { min: 0 }),
-      choices('reduction_method', '本底与归一化', 'auto', [['auto','自动评估 · 高 Q 与低 r 检查'],['kmn','原始 KMN · 不追加校正']]),
+      numeric('background_scale', '空白倍率', '', { min:0,required:false,placeholder:'自动试算，优先用实验记录' }),
+      choices('smooth','慢变项校正','auto',[['auto','物理与短峰检查通过后采用'],['off','关闭，保留原归一化']]),
+      numeric('scale_tolerance','倍率相对容差（0–0.2）','',{min:0,max:0.2,required:false,placeholder:'给定倍率默认锁定'}),
+      numeric('qmaxinst','可信测量上限（1/Å）','',{min:0,required:false,placeholder:'自动检查有效尾段'}),
+      numeric('ruland','Ruland 宽度（Å）','',{min:0,required:false,placeholder:'仅按对应仪器记录填写'}),
+      numeric('scale_from','Ruland 定标起点（1/Å）','',{min:0,required:false,placeholder:'默认取上限的 5/6'}),
+      choices('reduction_method', '本底与归一化', 'balanced', [['balanced','自动 · 空白、测量范围与慢变项'],['joint','B 版 · 空白与 Q 截断'],['auto','旧版 · 高 Q 与低 r 检查'],['kmn','原始 KMN · 不追加校正']]),
       numeric('qmin', 'Q 下限（1/Å）', 0.5, { min: 0 }),
-      numeric('qmax', 'Q 上限（1/Å）', 20, { min: 0 }),
+      numeric('qmax','变换 Qmax（1/Å）','',{min:0,required:false,placeholder:'自动比较相邻截断'}),
       numeric('rmax', 'r 上限（Å）', 30, { min: 0 }),
       numeric('rstep', 'r 步长（Å）', 0.02, { min: 0 }),
       choices('window', '变换窗函数', 'none', [['none', '无'], ['lorch', 'Lorch']])
@@ -227,10 +254,11 @@ const MODES = {
       { key: 'structure_text', label: '结构文件', accept: '.cif,.stru,.str,.txt' }
     ],
     fields: [
+      {key:'phase_elements',label:'允许元素（完整清单）',type:'text',initial:'',required:false,placeholder:'如 Si,Ni，不确定请留空'},
       numeric('rmin', '拟合 r 下限（Å）', 1.5, { min: 0 }),
       numeric('rmax', '拟合 r 上限（Å）', 20, { min: 0 }),
       numeric('rstep', '原始 r 步长（Å）', '', { min: 0, required: false, placeholder: '从数据读取' }),
-      numeric('qmax', 'Q 上限（1/Å）', 0, { min: 0, help: '设为 0 时关闭截断建模。' }),
+      numeric('qmax', 'Q 上限（1/Å）', '', { min: 0, help: '设为 0 时关闭截断建模。' }),
       numeric('qdamp', 'Qdamp（1/Å）', 0.03, { min: 0 }),
       numeric('qbroad', 'Qbroad（1/Å）', 0, { min: 0 }),
       numeric('scale', '初始比例因子', 1, { min: 0 }),
@@ -251,11 +279,13 @@ MODES.mixture = {
   files:MODES.search.files, variants:[], fields:[...MODES.search.fields,
     numeric('qbroad','仪器 Qbroad（1/Å）','',{required:false,min:0}),
     choices('pdf_convention','实验曲线定义','gr',[['gr','约化 G(r)'],['gudrunx-dofr','Gudrun d(r)']]),
-    choices('window','实验变换窗','none',[['none','无附加窗'],['lorch','Lorch'],['soper-lorch','Soper–Lorch']]),
+    choices('window','实验变换窗','',[['','未知 · 仅探索'],['none','无附加窗'],['lorch','Lorch'],['soper-lorch','Soper–Lorch']]),
     numeric('soper_lorch_width','Soper–Lorch 宽度（Å）','',{required:false,min:0})
   ]
 };
 
+MODES.search.fields.push(numeric('qbroad','仪器 Qbroad（1/Å）','',{required:false,min:0}),
+  choices('window','实验变换窗','',[['','未知 · 仅探索'],['none','无附加窗'],['lorch','Lorch'],['soper-lorch','Soper–Lorch']]));
 const NUMBER_FORMAT = new Intl.NumberFormat('en-US', {
   maximumSignificantDigits: 7,
   useGrouping: false
@@ -263,9 +293,45 @@ const NUMBER_FORMAT = new Intl.NumberFormat('en-US', {
 const PROJECT_FORMAT = 'pdf-app-project';
 const CURVE_INPUTS = { search: 'gr_text', mixture: 'gr_text', fit: 'pdf_text' };
 const QMAX_SOURCES = {
-  header: '文件表头', legacy: '旧表头 · 已确认', manual: '手动设置',
+  header: '文件表头', inferred:'频谱边界估计 · 仅供探索', legacy: '旧表头 · 已确认', manual: '手动设置',
   example: '示例配方', reduction: '归约记录', saved: '项目原设置', recipe: '已核对配方'
 };
+async function reviewed(file) {
+  const a=await requestApi('/api/inspect',{text:file.text,bandwidth:true});
+  const normalized=a.text;
+  delete a.text;
+  return {...file,experiment:a,normalized};
+}
+
+function curveIssue(file,target) {
+  const a=file?.experiment;
+  if(!a) return '';
+  if(a.errors.length) return a.errors.join(' ');
+  if(a.quantity==='d' && target!=='mixture')return 'GudrunX d(r) 请在单相与双相比较中使用。';
+  if(target==='fit' && a.window && a.window!=='none')return '当前 PDFfit2 无法复现此窗。请使用未额外加窗的 G(r)。';
+  return '';
+}
+
+function receiptText(a) {
+  const w={none:'无附加窗',lorch:'Lorch','soper-lorch':'Soper–Lorch'}[a.window] || '窗未知';
+  return [a.recipe?'已核对配方 · '+a.recipe:'',a.probe==='xray'?'X 射线':a.probe==='neutron'?'中子':a.probe==='electron'?'电子':'探针未确认',
+    a.quantity ? a.quantity+'(r)' : '定义待核',w+(a.soper_lorch_width?' '+a.soper_lorch_width+' Å':''),
+    a.qmin!=null?'Qmin '+a.qmin+' 1/Å':'',a.qmax===0?'明确关闭截断':a.qmax==null?(a.bandwidth?.accepted?'Qmax 估计 '+a.bandwidth.value+' 1/Å':'Qmax 未确认'):'Qmax '+a.qmax+(a.q_unit?' 1/Å':'（原值，单位未注明）'),
+    a.weighting==='dG'?'dG 加权':a.weighting==='unconfirmed'?'权重未确认':'等权'].filter(Boolean).join(' · ');
+}
+
+function receiptPanel(a,problem) {
+  const panel=node('div','exp-check');
+  panel.dataset.level=problem?'blocked':a.level;
+  const heading=problem?'暂停 · 核对输入':a.claim || (a.level==='ready'?'实验条件已核对':'仅供探索 · 暂不判相');
+  panel.append(node('strong','',heading),node('div','',receiptText(a)));
+  for (const msg of (problem?[problem]:[...a.changes,...a.warnings]))panel.append(node('div','',msg.replaceAll('Å⁻¹','1/Å')));
+  const lib=a.library;
+  if(lib)panel.append(node('div','',[lib.id,'全库 '+lib.total,'符合条件 '+lib.eligible,'已比较 '+lib.evaluated,
+    lib.pairs!=null?'双相组合 '+lib.pairs:''].filter(Boolean).join(' · ')));
+  return panel;
+}
+
 const curveCache = new WeakMap();
 const pendingCurveUploads = new WeakMap();
 const uploadedCurves = new WeakSet();
@@ -323,7 +389,7 @@ function setStatus(message, kind = 'info', target = ui.status) {
 
 function setBusy(next) {
   busy = next;
-  for (const button of [ui['run-button'], ui['analyze-button'], ui['compare-button'], ui['open-project'], $('demo-open'), $('demo-close'), $('demo-gr-mode'), ...document.querySelectorAll('[data-example], .mode-switch button')]) {
+  for (const button of [$('auto-refit-button'), ui['run-button'], ui['analyze-button'], ui['compare-button'], ui['open-project'], $('demo-open'), $('demo-close'), $('demo-gr-mode'), ...document.querySelectorAll('[data-example], .mode-switch button')]) {
     button.disabled = next || quickRunning;
   }
   $('quick-files').disabled = next || quickRunning;
@@ -359,7 +425,7 @@ function buildField(definition, value, id, update) {
     }
     if (definition.placeholder) input.placeholder = definition.placeholder;
   }
-  input.required = definition.type !== 'checkbox' && definition.required !== false;
+  input.required = definition.type !== 'checkbox' && definition.required !== false && !(definition.key==='window' && definition.initial==='');
   if (definition.type === 'checkbox') {
     input.checked = value === true;
     field.append(input, title);
@@ -387,6 +453,7 @@ function renderAxisControls(workspace) {
   const axis = workspace.config.axis;
   const unitInput = $('config-axis_unit');
   const wavelengthInput = $('config-wavelength');
+  if ($('config-smooth')) $('config-smooth').closest('label').hidden=workspace.config.reduction_method!=='balanced';
   const unitOptions = { q: [['1/angstrom', '1/Å']], two_theta: [['degrees', '度']] };
   fillOptions(unitInput, [['', '请选择'], ...(unitOptions[axis] || [])]);
   unitInput.value = workspace.config.axis_unit || '';
@@ -394,7 +461,7 @@ function renderAxisControls(workspace) {
   wavelengthInput.required = needsWavelength && !sameReductionText(
     workspace.files.sample_text?.text, workspace.files.background_text?.text
   );
-  wavelengthInput.closest('label').hidden = !needsWavelength;
+  wavelengthInput.closest('label').hidden = !needsWavelength && axis!=='q';
 }
 
 function sameReductionText(sample, background) {
@@ -405,7 +472,7 @@ const ADVANCED_INPUTS = {
   search: ['qdamp'],
   mixture: ['qdamp', 'qbroad', 'window', 'soper_lorch_width'],
   reduce: ['background_scale', 'rmax', 'rstep', 'window'],
-  fit: ['rstep', 'qdamp', 'qbroad', 'scale', 'delta2', 'refine_scale', 'refine_lattice',
+  fit: ['phase_elements','rstep', 'qdamp', 'qbroad', 'scale', 'delta2', 'refine_scale', 'refine_lattice',
     'refine_adp', 'refine_delta2', 'refine_qdamp']
 };
 const PARAMETER_HELP = {
@@ -419,15 +486,16 @@ function renderInputReadiness(workspace) {
   let message = missing.length ? '待导入：' + missing.join('、') : '';
   const curve = workspace.files[CURVE_INPUTS[workspace.mode]];
   const info = curve && curveMetadata(curve);
+  if (curveIssue(curve,workspace.mode)) message=curveIssue(curve,workspace.mode);
   if (info?.reciprocal) message = '表头为倒易空间坐标。请上传归约后的实空间曲线。';
   if (info?.nonXray) message = '表头标明非 X 射线数据，请选择适用的分析方法。';
   const usable = workspace.mode === 'mixture' && config.pdf_convention === 'gudrunx-dofr'
     ? info?.usableGrid : info?.usable;
-  if (!message && info?.rows>20000 && workspace.mode!=='mixture') {
-    message = '当前模块最多拟合 20,000 个输入点。可用单相与双相比较分析较长曲线，或按实验范围选取子区间。';
+  if (!message && info?.rows>100000 && workspace.mode==='fit') {
+    message = '当前模块最多读取 100,000 行原始数据。可用单相与双相比较分析较长曲线，或按实验范围选取子区间。';
   }
   if (!message && info && !usable) message = '请检查实空间网格、数据列和有效点数。';
-  if (!message && ['search','mixture'].includes(workspace.mode) && !config.elements?.trim()) {
+  if (!message && needsElements(workspace.mode) && !config.elements?.trim()) {
     message = '请填写已知元素。';
   }
   if (!message && workspace.mode === 'reduce') {
@@ -484,6 +552,7 @@ function renderConfig(workspace) {
         const summary = ui['file-controls'].querySelector('.gr-import');
         if (summary) renderCurveMetadata(workspace, summary);
       }
+      if(reduction && field.key==='reduction_method') $('config-smooth').closest('label').hidden=value!=='balanced';
       if (field.key === 'axis') {
         workspace.config.axis_unit = value === 'q' ? '1/angstrom' : value === 'two_theta' ? 'degrees' : '';
         renderAxisControls(workspace);
@@ -497,7 +566,7 @@ function renderConfig(workspace) {
       renderInputReadiness(workspace);
       renderStale(workspace);
     });
-    const isRequiredMissingInput = field.key === 'elements' && !workspace.config.elements &&
+    const isRequiredMissingInput = field.key === 'elements' && needsElements(workspace.mode) && !workspace.config.elements &&
       Boolean(workspace.files[CURVE_INPUTS[workspace.mode]]);
     (reduction ? (missingReduction.includes(field.key) ? fields : advanced) :
       curveMode ? (isRequiredMissingInput ? fields : advanced) :
@@ -549,7 +618,10 @@ function fileCard(definition, storedFile, onLoad, prefix, beginUpload) {
         ? hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(fileText.replace(/\r\n?/g,'\n').trim())))
         : undefined;
       if (!input.isConnected || version !== selectionVersion || busy) return;
-      onLoad({ name: file.name, text: fileText, raw_sha256: hex(rawHash), normalized_sha256: normalizedHash });
+      let candidate={ name: file.name, text: fileText, raw_sha256: hex(rawHash), normalized_sha256: normalizedHash };
+      if (['gr_text','pdf_text'].includes(definition.key)) candidate=await reviewed(candidate);
+      if (!input.isConnected || version !== selectionVersion || busy) return;
+      onLoad(candidate);
       if (prefix === 'input') setStatus('文件已载入。', 'info');
     } catch (error) {
       if (!input.isConnected || version !== selectionVersion) return;
@@ -619,7 +691,7 @@ function headerElements(header) {
 function curveMetadata(file) {
   const cached = curveCache.get(file);
   if (cached) return cached;
-  const { text } = file;
+  const text=file.normalized || file.text;
   const marker = /^\s*#+\s*start\s+data\s*$/im.exec(text);
   const leading = content => content.split(/^[ \t]*[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?(?=[ \t,;])/im, 1)[0];
   const header = marker ? text.slice(0, marker.index) : leading(text);
@@ -627,7 +699,7 @@ function curveMetadata(file) {
   const columns = (dataHeader + '\n' + header).match(/^[ \t]*#L[ \t]+([^\r\n]+)$/im)?.[1] || '';
   const reciprocal = /^\s*(?:#\s*)?outputtype\s*=\s*(?:iq|sq|fq)\s*(?:[#;].*)?$/im.test(header)
     || /^(?:q|2theta|2θ)(?=\s|\(|\[|$)/i.test(columns);
-  const radiation = header.match(/^[ \t]*mode[ \t]*=[ \t]*([a-z-]+)/im)?.[1]?.toLowerCase();
+  const radiation = header.match(/^[ \t]*(?:#[ \t]*)?mode[ \t]*=[ \t]*([a-z-]+)/im)?.[1]?.toLowerCase();
   const nonXray = ['neutron', 'saxs', 'electron'].includes(radiation);
   const labeled = /^r(?=\s|\(|\[|$)/i.test(columns);
   const grColumn = /^r(?:\([^)]*\)|\[[^\]]*\])?[ \t]+g(?=\s|\(|\[|$)/i.test(columns);
@@ -673,6 +745,13 @@ function curveMetadata(file) {
     rows: rows.length, start: rows[0]?.[0], end: rows.at(-1)?.[0],
     step: regular ? step : null, weighted, labeled
   };
+  const a=file.experiment;
+  if(a) {
+    Object.assign(result,{uncertain:a.level==='blocked',qmax:a.qmax,qdamp:a.qdamp,qbroad:a.qbroad,rpoly:a.rpoly,
+      trustedGR:a.quantity==='G' && a.level!=='blocked',trustedDofr:a.quantity==='d' && a.level!=='blocked',
+      elements:a.elements_hint?.length && a.elements_hint.every(e=>ELEMENT_NAMES.has(e))?a.elements_hint.join(', '):a.composition?headerElements('# composition = '+a.composition):'',
+      usable:usable && a.level!=='blocked',usableGrid:usableGrid && a.level!=='blocked'});
+  }
   curveCache.set(file, result);
   return result;
 }
@@ -701,7 +780,7 @@ function observedUnit(workspace) {
 }
 
 function renderObserved(workspace) {
-  const rows = observationRows(workspace.run.request.gr_text);
+  const rows = observationRows(workspace.run.result.normalized_gr_text || workspace.run.request.gr_text);
   const unit = observedUnit(workspace);
   if (!rows.length) {
     chartObserver.disconnect();
@@ -720,7 +799,7 @@ function downloadStem(name) {
 function renderCandidateSelection(workspace, model, entries) {
   const selection = $('candidate-selection');
   const result = workspace.run.result;
-  const caption = {no_candidate:'库内无匹配候选',no_valid_comparison:'缺少有效的单／双相比较',no_valid_fit:'没有有效拟合',
+  const caption = result.decision?.title || {no_candidate:'库内无匹配候选',no_valid_comparison:'缺少有效的单／双相比较',no_valid_fit:'没有有效拟合',
     evidence_insufficient:'双相证据不足',crystalline_evidence_insufficient:'晶相证据不足',
     insufficient_candidate_families:'仅有一个有效结构家族',candidate_pair_supported:'库内双相候选获得支持',
     ranked_candidates:'单相候选已排序'}[result.status] || result.status;
@@ -732,7 +811,7 @@ function renderCandidateSelection(workspace, model, entries) {
     if (!isMixture && result.adequacy?.message) selection.append(node('p', 'section-help', result.adequacy.message));
     return;
   }
-  const label = node('label','field','当前模型');
+  const label = node('label','field',result.decision && !result.decision.assigned_id ? '对照模型（未指认）' : '当前模型');
   const select = node('select');
   select.id = 'current-model';
   for (const row of entries) {
@@ -783,7 +862,7 @@ function renderCandidateExports(workspace, model, entries) {
   button('export-observed', dOfR ? '下载实验 d(r)' : '下载实验 G(r)', () =>
     downloadText(stem+'-observed.'+(dOfR ? 'dofr' : 'gr'), request.gr_text, 'text/plain'));
   button('export-observed-csv', '导出实测 CSV', () => {
-    const rows = observationRows(request.gr_text, true);
+    const rows = observationRows(result.normalized_gr_text || request.gr_text, true);
     const signal = dOfR ? 'd_obs_input_units' : 'G_obs_A^-2';
     const sigma = dOfR ? 'sigma_d_input_units' : 'sigma_G_A^-2';
     const columns = ['r_A', signal];
@@ -806,17 +885,19 @@ function renderCandidateExports(workspace, model, entries) {
   }
   button('export-candidates', '导出比较记录', () => {
     const report = {
-      workflow:branch, ui_version:'2026.12.11', engine_version:result.app_version || result.lineage?.app_version || null,
+      workflow:branch, ui_version:result.app_version || '0.6.25', engine_version:result.app_version || result.lineage?.app_version || null,
       source_name:names.gr_text, input_hashes:result.input_hashes || (result.lineage?.gr_sha256 ? {gr_text:result.lineage.gr_sha256} : null),
       catalog_version:result.catalog_version, catalog_sha256:result.catalog_sha256, requested_settings:request.config,
       effective_settings:result.diagnostics?.settings, status:result.status, assignment_status:result.assignment_status,
+      decision:result.decision, search_range_A:result.diagnostics?.search_range_A, quick_screen:result.diagnostics?.quick_screen,
       adequacy:result.adequacy, coverage:result.coverage, reasons:result.diagnostics?.reasons || [],
       warnings:[...(result.diagnostics?.warnings || []), ...(result.workflow_warnings || [])],
       failures:result.failures || result.diagnostics?.failures || [], weight_fraction:result.weight_fraction,
       selected_model_id:model?.id || null, candidates:entries.map(row => ({
         id:row.id, name:row.name || row.phases?.map(phase => phase.name).join(' + '), rw:row.rw,
         phase_ids:row.phases?.map(phase => phase.id) || [row.id],
-        source_url:row.source_url, delta_rw:row.delta_rw
+        source_url:row.source_url, stoichiometry:row.stoichiometry, atom_count:row.atom_count, comparison:row.comparison, challenger:row.challenger, screen_score:row.screen_score, pearson:row.pearson, common_rw:row.common_rw, fit_strategy:row.fit?.fit_strategy,
+        family:row.family, spacegroup:row.spacegroup, sha256:row.sha256, model_sha256:row.model_sha256, delta_rw:row.delta_rw
       }))
     };
     if (isMixture) {
@@ -832,7 +913,10 @@ function renderCandidateExports(workspace, model, entries) {
 }
 
 function renderCurveMetadata(workspace, summary) {
-  const info = curveMetadata(workspace.files[CURVE_INPUTS[workspace.mode]]);
+  const file=workspace.files[CURVE_INPUTS[workspace.mode]];
+  const info=curveMetadata(file);
+  const problem=curveIssue(file,workspace.mode);
+  if(problem){summary.replaceChildren(receiptPanel(file.experiment,problem));return;}
   if (info.reciprocal) {
     summary.replaceChildren(node('p', 'gr-import-warning', '检测到倒易空间表头。这里需要归约后的实空间曲线。'));
     return;
@@ -855,10 +939,10 @@ function renderCurveMetadata(workspace, summary) {
     info.labeled ? '实空间曲线' : '按实空间曲线读取');
   const details = node('p', 'gr-import-facts', facts.join(' · '));
   const line = node('div', 'gr-import-qmax gr-header-qmax');
-  const current = recipe && source === 'recipe' && active === 0
+  const current = info.qmax===0 && active===0 ? 'Qmax 0 · 明确关闭附加截断' : recipe && source === 'recipe' && active === 0
     ? 'GudrunX d(r) · 按原配方不追加 Q 截断'
     : Number.isFinite(active) && active > 0
-    ? 'Qmax ' + formatValue(active) + ' Å⁻¹ · ' + (QMAX_SOURCES[source] || '当前设置')
+    ? 'Qmax ' + formatValue(active) + ' 1/Å · ' + (QMAX_SOURCES[source] || '当前设置')
     : source === 'manual' && active === 0 ? 'Qmax 0 · 手动关闭截断建模' : 'Qmax 待确认';
   line.append(node('span', '', current));
   const suggested = recipe ? null : (info.qmax ?? (!info.uncertain ? info.legacy : null));
@@ -877,6 +961,7 @@ function renderCurveMetadata(workspace, summary) {
     line.append(use);
   }
   summary.replaceChildren(title, details, line);
+  if(file.experiment)summary.prepend(receiptPanel(file.experiment));
   if (recipe) summary.append(node('p','gr-import-facts','Diamond I15-1 · 匹配已核对的实测文件与归约配方'));
   if (Number.isFinite(workspace.config.rmin) && Number.isFinite(workspace.config.rmax)) {
     summary.append(node('p', 'gr-import-facts', '拟合范围 ' + formatValue(workspace.config.rmin) + '–' +
@@ -895,6 +980,8 @@ function renderCurveMetadata(workspace, summary) {
     summary.append(node('p', 'gr-import-warning', '表头 Qmax 冲突、单位不受支持或超出计算范围，请查归约记录。'));
   } else if (info.qmax === null && info.legacy !== null && active !== info.legacy) {
     summary.append(node('p', 'gr-import-warning', '旧格式记录了 S(Q) 范围，请确认它适用于本次 G(r)。'));
+  } else if(source==='inferred'&&file.experiment?.bandwidth){
+    summary.append(node('p','gr-import-warning','暂按 X 射线 G(r)、Å 解释。Qmax 为频谱边界估计，可在高级参数中覆盖。'));
   } else if (info.qmax === null && !active && source !== 'manual' && !recipe) {
     summary.append(node('p', 'gr-import-warning', '文件未提供变换 Qmax，可查归约记录补填。'));
   }
@@ -903,6 +990,10 @@ function renderCurveMetadata(workspace, summary) {
 function applyCurveSetup(workspace, file) {
   const { mode, config, curveOverrides } = workspace;
   const info = curveMetadata(file);
+  if (workspace.files[CURVE_INPUTS[mode]]===file && uploadedCurves.has(file)) {
+    workspace.curveOverrides=[];
+    workspace.qmaxSource=null;
+  }
   const setAuto = (key, value) => {
     if (Object.hasOwn(config, key) && !curveOverrides.includes(key)) config[key] = value;
   };
@@ -912,21 +1003,24 @@ function applyCurveSetup(workspace, file) {
     const defaultQmax = MODES[mode].fields.find(field => field.key === 'qmax').initial;
     config.qmax = recipe?.config.qmax ?? info.qmax ?? defaultQmax;
     workspace.qmaxSource = recipe ? 'recipe' : info.qmax === null ? null : 'header';
+    if(mode==='fit' && info.qmax===null && file.experiment?.bandwidth?.accepted && (info.trustedGR||(!info.labeled&&/\.gr$/i.test(file.name)))) {
+      config.qmax=file.experiment.bandwidth.value;workspace.qmaxSource='inferred';
+    }
   }
   if (recipe) {
     for (const [key, value] of Object.entries(recipe.config)) if (key !== 'qmax') setAuto(key, value);
     return;
   }
   setAuto('pdf_convention', info.trustedDofr ? 'gudrunx-dofr' : 'gr');
-  setAuto('window', 'none');
-  setAuto('soper_lorch_width', '');
+  setAuto('window',quickWindow(file).window || '');
+  setAuto('soper_lorch_width',quickWindow(file).soper_lorch_width ?? '');
   setAuto('elements', info.elements);
   setAuto('qdamp', info.qdamp ?? (mode === 'fit' ? 0 : ''));
   setAuto('qbroad', info.qbroad ?? (mode === 'fit' ? 0 : ''));
   setAuto('rstep', info.step === null ? '' : Number(info.step.toPrecision(10)));
   if (!info.usable || info.reciprocal || info.nonXray) return;
   const lower = Math.max(info.start, 1.5, info.rpoly ?? 0);
-  const preferredUpper = mode === 'fit' ? 20 : 10;
+  const preferredUpper = mode === 'mixture' ? 10 : 20;
   const upper = Math.min(info.end, 60, Math.max(preferredUpper, lower + 2));
   if (lower <= 59 && upper >= 0.5 && upper > lower) {
     setAuto('rmin', lower);
@@ -954,11 +1048,12 @@ function queueCurveAnalysis(workspace) {
     const curve = files[CURVE_INPUTS[target]];
     const trustedRecipe = target === 'mixture' && workspace.qmaxSource === 'recipe' && verifiedMixtureRecipe(curve);
     if (!curve || !uploadedCurves.has(curve) || !workspace.autoRunOnUpload || workspace.curveOverrides.length ||
-        (!trustedRecipe && workspace.qmaxSource !== 'header') || current() !== workspace || busy ||
+        (target!=='search' && !trustedRecipe && !['header','inferred'].includes(workspace.qmaxSource)) || current() !== workspace || busy ||
         tracker.active || tracker.revision !== revision || $('input-readiness').dataset.ready !== 'true') return;
     const info = curveMetadata(curve);
     const { rmin, rmax } = config;
-    if ((trustedRecipe ? !info.usableGrid : (!info.trustedGR || !info.usable)) ||
+    const plainGR = target==='search' && /\.gr$/i.test(curve.name) && !info.labeled && !info.reciprocal && !info.nonXray;
+    if (curveIssue(curve,target) || info.uncertain || (trustedRecipe ? !info.usableGrid : ((!info.trustedGR && !plainGR) || !info.usable)) ||
         rmin < Math.max(info.start, trustedRecipe ? 0 : (info.rpoly ?? 0)) ||
         rmax > info.end || (rmax - rmin) / info.step < 20 || rmax - rmin < 2 ||
         (target === 'mixture' && config.pdf_convention !== (trustedRecipe ? 'gudrunx-dofr' : 'gr'))) return;
@@ -984,7 +1079,7 @@ function renderReductionSetup(workspace) {
   setup.coverage = pairedCoverage(readPatternMetadata(workspace.files.sample_text),
     readPatternMetadata(workspace.files.background_text), config.axis, config.wavelength);
   const facts = [
-    config.axis === 'two_theta' ? '2θ · °' : config.axis === 'q' ? 'Q · Å⁻¹' : '',
+    config.axis === 'two_theta' ? '2θ · °' : config.axis === 'q' ? 'Q · 1/Å' : '',
     config.axis === 'two_theta' && config.wavelength > 0 ? 'λ ' + formatValue(config.wavelength) + ' Å' : '',
     config.composition, config.density > 0 ? '密度 ' + formatValue(config.density) + ' g/cm³' : '',
     Number.isFinite(config.background_scale) ? '本底倍率 ' + formatValue(config.background_scale) : ''
@@ -998,9 +1093,11 @@ function renderReductionSetup(workspace) {
   }
   if (facts.length) lines.push(node('p','gr-import-facts',facts.join(' · ')));
   if (config.qmax > config.qmin) lines.push(node('p','gr-import-qmax',
-    '变换 Q ' + formatValue(config.qmin) + '–' + formatValue(config.qmax) + ' Å⁻¹'));
+    '变换 Q ' + formatValue(config.qmin) + '–' + formatValue(config.qmax) + ' 1/Å'));
+  if(['joint','balanced'].includes(config.reduction_method) && (!config.qmax || config.background_scale==='')) lines.push(node('p','gr-import-qmax',
+    [!config.qmax?'自动选择 Qmax':'',config.background_scale===''?'自动试算空白倍率':''].filter(Boolean).join(' · ')));
   if (setup.coverage) lines.push(node('p','gr-import-facts','共同实测范围 ' +
-    setup.coverage.map(formatValue).join('–') + ' Å⁻¹'));
+    setup.coverage.map(formatValue).join('–') + ' 1/Å'));
   if (workspace.reductionOverrides.length) lines.push(node('p','gr-import-facts','含手动设置'));
   target.replaceChildren(...lines);
 }
@@ -1048,7 +1145,7 @@ function workspaceFileCard(workspace, definition) {
     renderInputReadiness(workspace);
     renderStale(workspace);
     if (!busy) setStatus('');
-    if (curveKey) queueCurveAnalysis(workspace);
+    if (curveKey && !curveIssue(file,workspace.mode)) queueCurveAnalysis(workspace);
   }, 'input', curveKey || reduction ? () => beginCurveUpload(workspace) : null);
   const file = workspace.files[definition.key];
   if (file && definition.key === CURVE_INPUTS[workspace.mode]) {
@@ -1061,6 +1158,19 @@ function workspaceFileCard(workspace, definition) {
 
 function renderFiles(workspace) {
   const controls = MODES[workspace.mode].files.map(definition => workspaceFileCard(workspace, definition));
+  if(workspace.mode==='fit')for(const key of ['substrate_text','amorphous_text','tertiary_text'])if(workspace.files[key]){
+    const label=key==='tertiary_text'?'第三相候选':key==='substrate_text'?'基底':'非晶';
+    const item=node('div','gr-import',label+'参考 · '+workspace.files[key].name+'　');
+    const clear=node('button','secondary','移除');clear.type='button';
+    clear.onclick=()=>{if(busy)return;delete workspace.files[key];renderFiles(workspace);renderStale(workspace)};
+    item.append(clear);controls.push(item);
+  }
+  if(workspace.mode==='fit' && workspace.files.secondary_text){
+    const second=node('div','gr-import','第二相候选 · '+workspace.files.secondary_text.name+'　');
+    const clear=node('button','secondary','移除');clear.type='button';
+    clear.onclick=()=>{if(busy)return;delete workspace.files.secondary_text;delete workspace.files.tertiary_text;renderFiles(workspace);renderStale(workspace)};
+    second.append(clear);controls.push(second);
+  }
   ui['file-controls'].replaceChildren(...controls);
 }
 
@@ -1096,11 +1206,13 @@ function collectRequest(workspace, checkFiles = true) {
   for (const [key, value] of Object.entries(config)) {
     if (value === '' || value === null) delete config[key];
   }
-  if (workspace.mode === 'reduce' && config.axis !== 'two_theta') delete config.wavelength;
+  if (workspace.mode === 'reduce' && config.axis !== 'two_theta' && config.ruland==null) delete config.wavelength;
   if (workspace.mode === 'mixture' && config.window !== 'soper-lorch') delete config.soper_lorch_width;
   if (typeof config.composition === 'string') config.composition = config.composition.trim();
-  const request = { config };
-  if (workspace.upstream && ['fit','mixture','reduce'].includes(workspace.mode)) request.provenance = workspace.upstream;
+  const request = {config,manual_fields:workspace.mode==='reduce'?workspace.reductionOverrides:
+    [...(workspace.curveOverrides||[]),...(workspace.qmaxSource==='manual'?['qmax']:[])]};
+  if(workspace.mode==='fit'&&workspace.qmaxSource==='inferred')request.estimate_qmax=true;
+  if (workspace.upstream && ['fit','mixture','reduce','search'].includes(workspace.mode)) request.provenance = workspace.upstream;
   const setup = workspace.mode === 'reduce' ? workspace.reductionSetup : null;
   const reductionSetup = setup && !setup.error ? {
     source: setup.source,
@@ -1114,6 +1226,8 @@ function collectRequest(workspace, checkFiles = true) {
     if (!file && checkFiles) throw new Error(`请载入${definition.label}。`);
     request[definition.key] = file?.text;
   }
+  if(workspace.mode==='fit')for(const key of ['substrate_text','amorphous_text','tertiary_text'])if(workspace.files[key])request[key]=workspace.files[key].text;
+  if (workspace.mode==='fit' && workspace.files.secondary_text)request.secondary_text=workspace.files.secondary_text.text;
   const names = Object.fromEntries(Object.entries(workspace.files).map(([key, file]) => [key, file.name]));
   return { request, names, qmaxSource: workspace.qmaxSource, reductionSetup };
 }
@@ -1123,12 +1237,24 @@ function matchesRun(workspace, draft) {
   const configKeys = new Set([...Object.keys(draft.config), ...Object.keys(previous.config)]);
   const sameConfig = [...configKeys].every(key => draft.config[key] === previous.config[key]);
   const sameFiles = MODES[workspace.mode].files.every(({ key }) => draft[key] === previous[key]);
-  return sameConfig && sameFiles;
+  return sameConfig && sameFiles && draft.secondary_text===previous.secondary_text && ['substrate_text','amorphous_text','tertiary_text'].every(k=>draft[k]===previous[k]);
 }
 
+function invalidateLinked(workspace) {
+  if(workspace.mode==='reduce')for(const next of Object.values(workspaces)){
+    if(next!==workspace && next.run && (next.upstream?.origin==='native_reduction' ||
+       next.run.result.lineage?.origin==='native_reduction'||next.qmaxSource==='reduction'))next.needsReview=true;
+  }
+}
 function renderStale(workspace) {
   if (!workspace.run) return;
-  ui['stale-results'].hidden = matchesRun(workspace, collectRequest(workspace, false).request);
+  const match=matchesRun(workspace,collectRequest(workspace,false).request);
+  if (!match)invalidateLinked(workspace);
+  ui['stale-results'].hidden=match && !workspace.needsReview;
+  if(!ui['stale-results'].hidden && workbenchReportData?.stages.some(s=>s.mode===workspace.mode || workspaces[s.mode]?.needsReview)){
+    clearWorkbenchReport();
+    if (quickSession && !quickRunning) {quickSession.message='输入已变化，请重新运行。';quickSession.steps=[];quickSession.views=[];quickSession.state='review';renderQuick();}
+  }
 }
 
 function renderMode() {
@@ -1145,6 +1271,7 @@ function renderMode() {
   }
   ui['analyze-button'].hidden = mode !== 'reduce';
   ui['input-description'].textContent = definition.description;
+  $('auto-refit-button').hidden=mode!=='fit';
   ui['run-button'].textContent = quickSession?.resume?.workspace===workspace && quickSession.state==='review'
     ? '确认条件并继续' : definition.action;
   ui['result-title'].textContent = definition.title;
@@ -1165,6 +1292,11 @@ async function requestApi(path, payload) {
   }
   const result = await response.json().catch(() => null);
   if (result?.error) {
+    if(result.error.component_diagnostic){
+      const err=new Error(result.error.message);
+      err.diagnosis=result.error.component_diagnostic;
+      throw err;
+    }
     const { message, code } = result.error;
     throw new Error([message, code ? `(${code})` : ''].filter(Boolean).join(' '));
   }
@@ -1175,11 +1307,12 @@ async function requestApi(path, payload) {
 function validateRequest(workspaceMode, { config, sample_text, background_text }) {
   const curve = workspaces[workspaceMode].files[CURVE_INPUTS[workspaceMode]];
   const info = curve && curveMetadata(curve);
+  if (curveIssue(curve,workspaceMode)) throw new Error(curveIssue(curve,workspaceMode));
   if (info?.reciprocal) throw new Error('请上传实空间曲线，或先把一维强度归约为 G(r)。');
   if (info?.nonXray) throw new Error('文件为非 X 射线数据，当前工作台使用 X 射线模型。');
-  if (info?.rows>20000 && workspaceMode!=='mixture') throw new Error('当前模块最多拟合 20,000 个输入点。');
+  if (info?.rows>100000 && workspaceMode==='fit') throw new Error('当前模块最多读取 100,000 行原始数据。');
   if (workspaceMode === 'search' || workspaceMode === 'mixture') {
-    if (!config.elements?.trim()) throw new Error('请填写元素种类。');
+    if (needsElements(workspaceMode) && !config.elements?.trim()) throw new Error('请填写元素种类。');
     if (config.rmin != null && config.rmax != null && config.rmax <= config.rmin) {
       throw new Error('拟合 r 上限必须大于下限。');
     }
@@ -1196,6 +1329,8 @@ function validateRequest(workspaceMode, { config, sample_text, background_text }
     throw new Error(workspaces[workspaceMode].reductionSetup.error);
   }
   if (!config.axis || !config.axis_unit) throw new Error('请确认散射横轴及其单位。');
+  if (!['joint','balanced'].includes(config.reduction_method) && (!(config.qmax>config.qmin)|| config.background_scale==null)) throw new Error('旧版归约需要明确的 Qmax 与空白倍率。');
+  if (config.scale_from!=null && config.ruland==null) throw new Error('高 Q 定标起点仅与 Ruland 修正配合使用。');
   if (config.qmax <= config.qmin) throw new Error('Q 上限必须大于下限。');
   if (!config.composition) throw new Error('请填写化学组成。');
   if (config.density <= 0) throw new Error('质量密度必须为正值。');
@@ -1217,7 +1352,7 @@ async function runBaseline(event) {
     const snapshot = collectRequest(workspace);
     const repeatAutomatic = workspace.run?.request.automatic_fit === true &&
       matchesRun(workspace, snapshot.request);
-    if (mode === 'fit' && (automaticRuns.has(workspace) || repeatAutomatic)) {
+    if (mode === 'fit' && (event.submitter === $('auto-refit-button') || automaticRuns.has(workspace) || repeatAutomatic || ['substrate_text','amorphous_text','tertiary_text'].some(k=>snapshot.request[k]) || snapshot.request.secondary_text)) {
       snapshot.request.automatic_fit = true;
       snapshot.request.estimate_qdamp = curveMetadata(workspace.files.pdf_text).qdamp === null;
     }
@@ -1241,17 +1376,19 @@ async function runBaseline(event) {
       const next = newWorkspace('search');
       next.config = { ...next.config, ...pair.search_config };
       next.qmaxSource = 'reduction';
-      next.files.gr_text = { name: 'reduced.gr', text: pair.gr_text };
+      next.files.gr_text = { name: 'reduced.gr', text: pair.gr_text,experiment:pair.reduction.experiment };
       next.example = { title: '本项目归约得到的 G(r)', provenance: workspace.example?.title || snapshot.names.sample_text };
       next.run = { ...collectRequest(next), result: pair.search };
       workspaces.search = next;
       mode = 'search';
       renderMode();
+      if(!quickRunning) publishWorkbenchReport({files:Object.values(snapshot.names),steps:[],stages:['reduce','search'].map(workbenchReportStage),state:'done',message:'归约与单相比较完成。'});
       setStatus('归约与单相比较完成。');
       return;
     }
     setStatus('正在运行…');
-    const result = await requestApi(`/api/${mode}`, snapshot.request);
+    const result = await requestApi('/api/'+mode, snapshot.request);
+    if(workspace.mode==='reduce' && workspace.run && workspace.run.result.gr_text!==result.gr_text)invalidateLinked(workspace);
     validateResult(mode, result);
     if (mode === 'mixture') workspace.selectedModel = null;
     if (snapshot.reductionSetup) result.reduction_setup = snapshot.reductionSetup;
@@ -1264,13 +1401,14 @@ async function runBaseline(event) {
         result.workflow_warnings.push('当前拟合 Qmax 与生成该 G(r) 的归约 Qmax 不同。');
       }
     }
+    workspace.needsReview=false;
     workspace.run = { ...snapshot, result };
     workspace.comparison = null;
     workspace.variant = null;
     renderResult(workspace);
-    if (!quickRunning && ['fit','reduce'].includes(mode)) refreshManualReport(workspace);
+    if (!quickRunning) refreshManualReport(workspace);
     if (['search','mixture'].includes(mode)) {
-      const label = {no_candidate:'冻结库内无匹配候选',no_valid_comparison:'缺少有效的单／双相比较',no_valid_fit:'没有有效的拟合',
+      const label = result.decision?.title || {no_candidate:'冻结库内无匹配候选',no_valid_comparison:'缺少有效的单／双相比较',no_valid_fit:'没有有效的拟合',
         evidence_insufficient:'双相证据不足',crystalline_evidence_insufficient:'晶相证据不足',
         insufficient_candidate_families:'仅有一个有效结构家族',ranked_candidates:'单相候选已排序',
         candidate_pair_supported:'库内双相候选获得支持'}[result.status];
@@ -1279,6 +1417,10 @@ async function runBaseline(event) {
       setStatus('自动拟合完成。');
     } else setStatus('运行完成。');
   } catch (error) {
+    if(error.diagnosis){
+      if(quickRunning && quickSession.local)quickSession.local.boundary=error.diagnosis;
+      else LocalPDF.diagnose(error.diagnosis);
+    }
     setStatus(error.message, 'error');
   } finally {
     setBusy(false);
@@ -1333,6 +1475,14 @@ async function loadExample(example, requestedMode) {
       if (typeof data[key] !== 'string' || !data[key].trim()) throw new Error('示例输入不完整。');
       workspace.files[key] = { text: data[key], name: data.names?.[key] || exampleFileName(example, key, data[key]) };
     }
+    if(CURVE_INPUTS[target]) {
+      const key=CURVE_INPUTS[target];
+      workspace.files[key]=await reviewed(workspace.files[key]);
+    }
+    if(CURVE_INPUTS[target]){
+      applyCurveSetup(workspace,workspace.files[CURVE_INPUTS[target]]);
+      Object.assign(workspace.config,data.config);
+    }
     workspace.example = { title: data.title, provenance: data.provenance, sources: data.sources };
     if (data.modes?.length > 1) {
       workspace.example.gr_id = example;
@@ -1362,7 +1512,7 @@ const LABELS = {
   grid_peak_r: '网格峰位（Å）', grid_peak_height: '峰高（1/Å²）',
   rw: 'Rw', rwp: 'Rwp', scale: '比例因子', qdamp: 'Qdamp（1/Å）', qbroad: 'Qbroad（1/Å）',
   delta2: 'δ₂（Å²）', lattice_a: 'a（Å）', lattice_b: 'b（Å）', lattice_c: 'c（Å）',
-  density: '质量密度（g/cm³）', number_density: '原子数密度（Å⁻³）', composition: '化学组成',
+  density: '质量密度（g/cm³）', number_density: '原子数密度（1/Å³）', composition: '化学组成',
   wavelength: '波长（Å）', qmin: 'Q 下限（1/Å）', qmax: 'Q 上限（1/Å）',
   rmin: 'r 下限（Å）', rmax: 'r 上限（Å）', rstep: 'r 步长（Å）', background_scale: '背景倍率',
   axis: '横轴类型', axis_unit: '横轴单位', window: '变换窗函数',
@@ -1372,8 +1522,9 @@ const LABELS = {
   refine_qdamp: '精修 Qdamp', refine_scale: '精修比例因子',
   a: 'a（Å）', b: 'b（Å）', c: 'c（Å）', alpha: 'α（°）', beta: 'β（°）', gamma: 'γ（°）',
   uiso: 'Uiso（Å²）', u_iso: 'Uiso（Å²）', u_iso_groups: '各组 Uiso（Å²）', u11: 'U₁₁（Å²）', u22: 'U₂₂（Å²）', u33: 'U₃₃（Å²）',
-  atom_count: '结构原子数', weighting: '拟合权重', atomic_density: '原子数密度（Å⁻³）',
+  atom_count: '结构原子数', weighting: '拟合权重', atomic_density: '原子数密度（1/Å³）',
   normalization_scale: '归一化因子', high_q_mean_s: '高 Q 端 S(Q) 均值',
+  smooth:'慢变校正',low_r_method:'基函数',correction_domain:'校正域',correction_coefficients:'慢变项系数',qmaxinst:'归一化上限（1/Å）',scale_tolerance:'倍率相对容差',ruland:'Ruland（Å）',scale_from:'定标起点（1/Å）',
   reduction_method:'归约设置', flat_background:'额外平坦本底', kmn_scale:'原始 KMN 因子',
   s_divisor:'S(Q) 归一化除数', residual_polynomial:'平滑校正系数（偶次幂）',
   high_q_rms_s_minus_one: '高 Q 端 S(Q) − 1 均方根', high_q_min: '高 Q 区间起点（1/Å）',
@@ -1481,17 +1632,23 @@ function resultOverview(metrics, interpretation) {
   el.hidden = !el.childElementCount;
 }
 
-function renderFitOverview(summary, plan) {
+function renderFitOverview(summary, plan, joint, model) {
   const metrics = {[plan ? '最终全窗 Rw' : 'Rw']: formatValue(summary.rw)};
-  if (plan?.baseline) metrics['仅比例 Rw'] = plan.baseline;
-  if (plan?.cv) metrics['合并留出 Rw'] = plan.cv;
+  if(joint?.models?.length){
+    delete metrics[plan?'最终全窗 Rw':'Rw'];
+    metrics['主图单结构 Rw']=formatValue(summary.rw);
+    metrics[(joint.selected.length?joint.selected.join('+'):joint.anchors?.length?'骨架':'待核')+' 试算 Rw']=formatValue(joint.rw);
+    metrics['试算留段 Rw']=formatValue(joint.cv);
+  }
+  if (plan?.baseline&&!joint?.models?.length) metrics['仅比例 Rw'] = plan.baseline;
+  if (plan?.cv&&!joint?.models?.length) metrics['合并留出 Rw'] = plan.cv;
   metrics['拟合点'] = summary.r_points;
-  resultOverview(metrics, plan?.selected ? '自动精修保留参数 · ' + plan.selected
+  resultOverview(metrics, joint?.models?.length?(model?.description || '主图显示单结构精修。多相判读见联合精修。'):plan?.selected ? '自动精修保留参数 · ' + plan.selected
     : '查看残差是否在特定 r 区间持续偏离。Rw 适合在同一数据、区间和权重下比较。');
   if (!plan) return;
   const fitted = [['a', summary.a, 'Å'], ['b', summary.b, 'Å'], ['c', summary.c, 'Å'],
     ['Uiso', summary.u_iso, 'Å²'], ...(summary.u_iso_groups || []).map((u, i) => ['U'+(i+1), u, 'Å²']),
-    ['Qdamp', summary.qdamp, 'Å⁻¹'], ['δ₂', summary.delta2, 'Å²'], ['比例', summary.scale, '']];
+    ['Qdamp', summary.qdamp, '1/Å'], ['δ₂', summary.delta2, 'Å²'], ['比例', summary.scale, '']];
   const equal = summary.a === summary.b && summary.a === summary.c;
   if (equal) fitted.splice(0, 3, ['a=b=c', summary.a, 'Å']);
   $('result-overview').append(node('p', 'section-help', '模型终值　' +
@@ -1544,18 +1701,24 @@ function prepareReducedCurve(workspace, target) {
   setStatus('已载入归约曲线。确认拟合条件后可运行。');
 }
 
+function exportedCurve(result) {
+  if(result.gr_text)return result.gr_text;
+  const s=result.settings;
+  const header=['# mode = xray',...['qmin','qmax','composition','window'].filter(k=>s[k]!=null).map(k=>'# '+k+' = '+s[k]),'#L r(Å) G(Å^-2)'];
+  return header.join('\n')+'\n'+result.curves.pdf.map(row=>row.join(' ')).join('\n')+'\n';
+}
 function reducedCurveWorkspace(workspace, target) {
   const {result, names} = workspace.run;
   const next = newWorkspace(target);
   const qmax = result.settings.qmax;
-  const values = result.curves.pdf.map(row => row.join(' ')).join('\n');
-  const text = `# Qmax = ${qmax} A^-1\n#L r(Å) G(Å^-2)\n${values}\n`;
-  next.files.gr_text = { name: downloadStem(names.sample_text) + '-reduced.gr', text };
-  next.config.elements = [...new Set(result.settings.composition.match(/[A-Z][a-z]?/g))].join(',');
+  const text = exportedCurve(result);
+  next.files.gr_text = { name: downloadStem(names.sample_text) + '-reduced.gr', text,experiment:result.experiment };
+  applyCurveSetup(next,next.files.gr_text);
+  next.config.elements = headerElements('# composition = '+result.settings.composition);
   next.config.qmax = qmax;
   next.qmaxSource = 'reduction';
   next.example = { title: '归约输出的 G(r)', provenance: `来自 ${names.sample_text} 与 ${names.background_text}` };
-  if (target === 'mixture') {
+  if (target === 'mixture' || target === 'search') {
     next.config.window = result.settings.window;
     next.upstream = {
       origin: 'native_reduction', input_hashes: result.input_hashes, reduction_settings: result.settings,
@@ -1582,14 +1745,18 @@ function renderRunExports(workspace) {
   if (fit) {
     outputButton(box, 'export-fit-result', '拟合与残差 CSV', () =>
       writeCsv(stem + '-fit', ['r_A','G_obs_A^-2','G_calc_A^-2','residual_A^-2'], curves.fit));
+    if (result.model_export) box.append(node('p','section-help',result.model_export.description));
+    if (result.refined_cif) {
+      outputButton(box,'export-refined-cif','主图结构 .cif (P1)',()=>
+        downloadText(stem+'-primary-'+result.model_export.role+'.cif',result.refined_cif,'text/plain'));
+    }
     if (typeof result.refined_structure === 'string' && result.refined_structure.trim()) {
       outputButton(box, 'export-refined-structure', '精修结构 .stru', () =>
         downloadText(stem + '-refined.stru', result.refined_structure, 'text/plain'));
     }
   } else {
     outputButton(box, 'export-reduced-gr', '下载 G(r)', () =>
-      downloadText(stem + '-reduced.gr', `# Qmax = ${result.settings.qmax} A^-1\n#L r(Å) G(Å^-2)\n` +
-        curves.pdf.map(row => row.join(' ')).join('\n') + '\n', 'text/plain'));
+      downloadText(stem + '-reduced.gr', exportedCurve(result), 'text/plain'));
     outputButton(box, 'export-reduced-reciprocal', 'Q 空间 CSV', () =>
       writeCsv(stem + '-reciprocal', ['Q_A^-1','I_corrected_au','S_Q','F_Q_A^-1'], curves.reciprocal));
     outputButton(box, 'export-reduced-pdf-csv', 'G(r) CSV', () =>
@@ -1636,6 +1803,11 @@ function renderResult(workspace) {
   resultOverview({}, '');
   ui['rank-panel'].hidden = !run || !candidateMode;
   ui['compare-section'].hidden = candidateMode;
+  $('experiment-card')?.remove();
+  if(run?.result.experiment) {
+    const card=receiptPanel(run.result.experiment);
+    card.id='experiment-card';ui.summary.before(card);
+  }
   if (!run) { ui['stale-results'].hidden = true; return; }
 
   const result = run.result;
@@ -1654,13 +1826,41 @@ function renderResult(workspace) {
   const summary = result.summary;
   const plan = result.fit_strategy && PdfWorkbenchReport.fitPlan(result.fit_strategy);
   if (workspace.mode === 'fit') {
-    renderFitOverview(summary, plan);
+    renderFitOverview(summary, plan, result.model_review?.joint, result.model_export);
   } else {
     const qRange = `${formatValue(summary.qmin)}–${formatValue(summary.qmax)} 1/Å`;
-    resultOverview({'变换 Q 区间':qRange, 'G(r) 点数':summary.r_points, '高 Q 平均 S(Q)':formatValue(summary.high_q_mean_s)},
+    const pick=result.selection;
+    if (pick) {
+      resultOverview({'空白倍率':formatValue(pick.scale),'归一化上限':formatValue(pick.qmaxinst)+' 1/Å',
+         ['变换 Qmax · '+pick.cutoff_source]:formatValue(pick.qmax)+' 1/Å'},
+        pick.scale_source+'。'+(result.settings.ruland?'Ruland '+formatValue(result.settings.ruland)+' Å。':'')+pick.amplitude+'。');
+      const box=$('result-overview'),d=pick.diagnostics,detail=node('details','');
+      box.append(node('p','result-reading','高 Q 平均 S(Q) '+formatValue(d.mean)+'　·　低 r 复查 RMS '+formatValue(d.check)+' 1/Å²　·　稳定截断点 '+
+        (pick.stable_qmax.map(x=>x.toFixed(2)).join(' / ')||'未通过')+' 1/Å'));
+      detail.append(node('summary','','查看空白与截断试算依据'));
+      if(pick.policy==='balanced-v1'){
+        const f=v=>Number(v).toFixed(3), b=pick.background_bound, m=pick.drift, t=pick.sensitivity;
+        const hint=b?'默认倍率下负强度 '+(100*b.negative_before).toFixed(1)+'%，试算上界 '+f(b.ceiling)+'。':'';
+        const retry=pick.response_retry;
+        if(retry?.applied)box.append(node('p','result-reading','高 Q 尾段复查 · 从 '+f(retry.initial)+' 缩至 '+f(retry.chosen)+' 1/Å。相邻上限复算的短程谱差 '+f(retry.relative_change*100)+'%。'));
+        const change=m?.applied?'慢变项校正后，留出 RMS 从 '+f(m.hold_before)+' 降至 '+f(m.hold_after)+' 1/Å²。':'';
+        box.append(node('p','result-reading',(pick.review?'需复核 · ':'相对谱形 · ')+hint+change+
+          (t?.peak?'空白倍率 ±2.5% 时，'+t.peak.toFixed(2)+' Å 附近峰位最大移动 '+t.peak_shift.toFixed(2)+' Å。':'')));
+        if(m)detail.append(node('p','result-reading',m.reason+(m.applied?' 估计 0.03–0.78 Å，留出 0.84–1.20 Å。':'') ));
+        if(t?.peak)detail.append(node('p','result-reading','固定归一化和窗，局部峰高变化上限 '+(100*t.height_change).toFixed(1)+'%。该值仅描述扰动敏感性。'));
+        detail.append(node('p','result-reading','空白试算先于慢变项校正。归一化使用有效测量范围，最终变换仅使用选定的 Q 区间。'));
+      }
+      detail.append(node('p','result-reading',result.calibration.reason));
+      for(const item of pick.background_trials) detail.append(node('p','result-reading','倍率 '+formatValue(item.scale)+'　'+
+        (item.rejected || '低 r 估计 / 复查 RMS　'+formatValue(item.near)+' / '+formatValue(item.check)+' 1/Å²　高 Q 斜率 '+formatValue(item.slope)+' Å')));
+      for(const item of pick.q_trials) detail.append(node('p','result-reading','Qmax '+formatValue(item.qmax)+' 1/Å　曲线变化 '+
+           (100*item.relative_change).toFixed(1)+'%　强峰位移 '+formatValue(item.peak_shift)+' Å　'+(item.stable?'稳定':'需核对')));
+      detail.append(node('p','result-reading','同一 F(Q) 切换窗函数后，0.5–5.5 Å 曲线相对变化 '+(100*pick.other_window_relative_change).toFixed(1)+'%。'));
+      box.append(detail);
+    } else resultOverview({'变换 Q 区间':qRange, 'G(r) 点数':summary.r_points, '高 Q 平均 S(Q)':formatValue(summary.high_q_mean_s)},
       result.calibration?.applied ? '自动归约 · 额外平坦本底 '+formatValue(result.calibration.flat)+
         '，0.82–1.16 Å 检查区均方根偏差由 '+formatValue(result.calibration.before.check_rmse)+
-        ' 变为 '+formatValue(result.calibration.after.check_rmse)+' Å⁻²。' :
+        ' 变为 '+formatValue(result.calibration.after.check_rmse)+' 1/Å²。' :
         result.calibration?.reason || '检查高 Q 段的 S(Q) 是否接近 1，并对照背景扣除和 F(Q) 后再解释 G(r) 峰。');
   }
   renderRunExports(workspace);
@@ -1684,12 +1884,51 @@ function renderSearch(workspace) {
   const items = result.ranked;
   const model = items.find(item => item.id === workspace.selectedCandidate) || items[0];
   const panel = ui['rank-panel'];
-  panel.replaceChildren(node('h3', '', '冻结库内的单相比较'));
-  if (result.adequacy) panel.append(node('p', 'notice', result.adequacy.message));
+  panel.replaceChildren(node('h3', '', result.decision ? '理论谱检索与自动精修' : '冻结库内的单相比较'));
+  if (result.decision) {
+    const d=result.decision;
+    const band=node('div', 'theory-decision'+(d.assigned_id?' supported':''));
+    band.append(node('strong','',d.title));
+    const label = value => Number.isFinite(value) ? value.toFixed(3) : '—';
+    const metrics=d.metrics || {};
+    const steps = {scale:'尺度', lattice:'晶格', qdamp:'阻尼', adp:'位移', delta2:'δ₂'};
+    if (items.length) {
+      band.append(node('p','', '首位候选 · 相关系数 '+label(metrics.pearson)+'　共同约束 Rw '+label(metrics.common_rw)+
+          '　最终 Rw '+label(metrics.rw)+'　远端 Rw '+label(metrics.tail_rw)));
+      const pair=d.comparisons?.[0], check=items[0].comparison;
+      if (pair) {
+        const delta=(pair.common_gap*100).toFixed(2);
+        const lead=items[0].formula+' · '+items[0].spacegroup;
+        const rival=pair.formula+' · '+pair.spacegroup;
+        const bands=pair.band_gaps.length===4 ? '。首位在 '+pair.band_wins+'/4 个距离段占优' : '';
+        band.append(node('p','',lead+' 与 '+rival+' 的共同 Rw 相差 '+delta+' 个百分点'+bands+'。'));
+      }
+      if (d.group && items.length>1) {
+        const lines=[];
+        if(d.comparisons.some(x=>x.robust_advantage)) lines.push('首位优势较小。双向预测同向，轮流去掉任一距离段后仍领先，建议用独立测量复核。');
+        for (const [type,title] of [['symmetry','同配比 · 其他空间群'],['ratio','同元素 · 其他配比']]) {
+          const other=d.comparisons.find(x=>x.relation===type);
+          if(!other)continue;
+          const change=other.stability;
+          const note=change ? (change.min_gap<0?'，逐段剔除后排名可逆转':'，逐段剔除后最小差 '+(100*change.min_gap).toFixed(2)+' 个百分点') : '';
+          lines.push(title+'　'+other.formula+' '+other.spacegroup+'，ΔRw '+(100*other.common_gap).toFixed(2)+' 个百分点'+note+'。');
+        }
+        for (const line of lines) band.append(node('p','',line));
+        if (!lines.length) band.append(node('p','','已拟合模型的配比和空间群相同，未直接比较其他晶型或配比。'));
+      }
+      if (check?.delta_U) band.append(node('p','', '附加展宽 ΔU '+check.delta_U+' Å² 已通过分段复核，仅用于拟合。'));
+      const order=items[0].fit.fit_strategy?.release_order;
+      band.append(node('span','section-help',order ? '实际释放顺序　'+order.map(key=>steps[key]||key).join(' → ') : '采用共同约束拟合'));
+    }
+    panel.append(band);
+  }
+  if (result.adequacy) panel.append(node('p', 'section-help', result.decision
+    ? result.adequacy.message.slice(result.decision.title.length+1) : result.adequacy.message));
   const coverage = result.coverage || {};
-  panel.append(node('p', '', '库版本 ' + result.catalog_version + ' · 元素匹配 ' + coverage.entries_matched +
+  if (result.decision) panel.append(node('p','', 'P2 · '+coverage.catalog_size.toLocaleString('en-US')+' 条理论谱　'+(result.elements.length ? '元素匹配 ' : '全库搜索 ')+coverage.entries_matched+' 条　'+coverage.family_count+' 个结构族　'+items.length+' 个有效拟合'));
+  else panel.append(node('p', '', '库版本 ' + result.catalog_version + ' · 元素匹配 ' + coverage.entries_matched +
     ' 条 · 进入比较 ' + items.length + ' 个结构家族'));
-  panel.append(node('p', 'section-help', '按相同拟合条件的 Rw 从小到大排序。选择候选可查看实验、计算与残差曲线。'));
+  if (items.length) panel.append(node('p','section-help', '按共同约束 Rw 排序。首位可追加自动精修。点击候选查看拟合与残差。'));
   for (const [index, item] of items.entries()) {
     const row = node('div', 'candidate-row');
     const button = node('button', 'secondary', (index + 1) + '. ' + item.name + ' · ' + (item.spacegroup || item.formula) + ' · Rw ' + item.rw.toFixed(4));
@@ -1698,7 +1937,7 @@ function renderSearch(workspace) {
     button.dataset.modelId = item.id;
     button.addEventListener('click', () => { workspace.selectedCandidate = item.id; renderSearch(workspace); });
     row.append(button);
-    row.append(node('span', 'section-help', item.source_kind || item.formula));
+    row.append(node('span', 'section-help', item.pearson!=null ? '相关系数 '+item.pearson.toFixed(3)+' · 共同 Rw '+item.common_rw.toFixed(3) : item.source_kind || item.formula));
     if (typeof item.source_url === 'string' && /^https?:\/\//i.test(item.source_url)) {
       const link = node('a', 'chart-link', item.id + ' 原始结构');
       link.href = item.source_url;
@@ -1710,7 +1949,7 @@ function renderSearch(workspace) {
   }
   if (!model) panel.append(node('p', 'notice', result.status === 'no_candidate'
     ? '当前元素组合超出冻结库覆盖，没有可报告的单相拟合。' : '当前输入没有可报告的单相拟合。'));
-  if (items.length === 1) panel.append(node('p', 'notice', '仅有一个可用结构家族，缺少竞争模型。'));
+  if ((coverage.family_count ?? items.length) === 1) panel.append(node('p', 'notice', '仅有一个可用结构家族，缺少竞争模型。'));
   if (result.failures?.length) {
     panel.append(node('p', 'notice', result.failures.map(failure => failure.id + '（' + failure.stage + '）' + failure.message).join('；')));
   }
@@ -1724,7 +1963,13 @@ function renderSearch(workspace) {
   info.append(record);
   panel.append(info);
   renderCandidateExports(workspace, model, items);
-  const comparePhases = node('button', 'secondary', '用这条 G(r) 比较单相与双相');
+  if (result.decision && model?.fit?.refined_structure) {
+    const getModel=node('button','secondary','导出当前精修结构 · STRU');
+    getModel.type='button';
+    getModel.addEventListener('click',()=>downloadText('COD-'+model.id+'-refined.stru',model.fit.refined_structure,'text/plain'));
+    panel.append(getModel);
+  }
+  const comparePhases = node('button', 'secondary', '另用双相专用库比较单相与双相');
   comparePhases.type = 'button';
   comparePhases.addEventListener('click', () => startMixture(workspace));
   panel.append(comparePhases);
@@ -1864,14 +2109,14 @@ function renderComparison(workspace) {
 }
 
 function localPeak(curve, lower, upper) {
-  let best = null;
-  for (let i = 1; i < curve.length - 1; i += 1) {
-    const [r, height] = curve[i];
-    if (r > lower && r < upper && height > 0 && height > curve[i - 1][1] && height >= curve[i + 1][1]) {
-      if (!best || height > best.grid_peak_height) best = { grid_peak_r: r, grid_peak_height: height };
-    }
+  // Never identify a peak by rank. A compound window has no unique grid peak.
+  const peaks=[];
+  for(let i=1;i<curve.length-1;i++){
+    const [r,h]=curve[i];
+    if(r>lower && r<upper && h>0 && h>curve[i-1][1] && h>=curve[i+1][1])
+      peaks.push({grid_peak_r:r,grid_peak_height:h});
   }
-  return best;
+  return peaks.length===1?peaks[0]:null;
 }
 
 function renderPeakMetrics(workspace) {
@@ -1887,10 +2132,10 @@ function renderPeakMetrics(workspace) {
   const basePeak = localPeak(baseline, lower, upper);
   const variantPeak = localPeak(comparison, lower, upper);
   if (!basePeak || !variantPeak) {
-    ui['peak-message'].textContent = '至少一条曲线在区间内没有正局部峰，请复核叠图和区间。';
+    ui['peak-message'].textContent = '该区间存在多个峰或缺少可对应的峰。请缩小范围，暂不计算位移。';
     return;
   }
-  ui['peak-message'].textContent = '比较两条曲线在指定区间内最高的正局部峰。峰位精度受 r 网格及 Q 窗限制。';
+  ui['peak-message'].textContent = '该区间各有一个正局部峰，请核对是否对应同一峰。峰位精度受 r 网格及 Q 窗限制。';
   compareMetrics(ui['peak-metrics'], basePeak, variantPeak);
 }
 
@@ -1961,12 +2206,14 @@ function saveChartPng(canvas, title, lines, index) {
   });
   ctx.drawImage(canvas, padding, ribbon);
   output.toBlob(blob => {
-    if (blob) downloadBlob(`Paira-plot-${index+1}.png`, blob);
+    if (blob) downloadBlob(`PDF-APP-plot-${index+1}.png`, blob);
   });
 }
 
 function renderCharts(plotMode, curves, comparison, specs = PLOT_SPECS[plotMode]) {
   chartObserver.disconnect();
+  if(plotMode==='reduce' && curves.intensities)specs=[...specs.slice(0,3),{
+    key:'intensities',title:'原始样品与空白',x:'Q (1/Å)',y:'原始强度',columns:[[1,'样品'],[2,'倍率 × 空白'],[3,'差值']],variant:[]},...specs.slice(3)];
   const canvases = [];
   const cards = specs.map((spec, index) => {
     const lines = series(curves[spec.key], spec.columns, spec.colors || BASE_COLORS);
@@ -2150,6 +2397,7 @@ function restoreWorkspace(savedMode, saved) {
     throw new Error('项目的输入或参数格式异常。');
   }
   const workspace = newWorkspace(savedMode);
+  workspace.needsReview=!!saved.needsReview || !!(saved.run && !saved.run.result?.experiment && savedMode!=='imaging');
   workspace.config = { ...workspace.config, ...saved.config };
   if (savedMode === 'reduce') {
     if (!Object.hasOwn(saved.config,'reduction_method')) workspace.config.reduction_method='kmn';
@@ -2184,6 +2432,8 @@ function restoreWorkspace(savedMode, saved) {
       workspace.files[key] = stored;
     } else workspace.files[key] = saved.files[key];
   }
+  if(savedMode==='fit')for(const key of ['substrate_text','amorphous_text','tertiary_text'])if(validFile(saved.files[key]))workspace.files[key]=saved.files[key];
+  if(savedMode==='fit' && validFile(saved.files.secondary_text))workspace.files.secondary_text=saved.files.secondary_text;
   if (isRecord(saved.example)) {
     workspace.example = {
       title: typeof saved.example.title === 'string' ? saved.example.title : '',
@@ -2238,30 +2488,80 @@ function downloadBlob(filename, blob) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function downloadProject() {
+async function recordDigest(project) {
+  const raw=new TextEncoder().encode(JSON.stringify(project));
+  const hash=await crypto.subtle.digest('SHA-256',raw);
+  return Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('');
+}
+
+async function downloadProject() {
+  if(ComparePDF.active()) return ComparePDF.save();
   const m2 = ['imaging','mixture'].includes(mode) || workspaces.imaging.imagingState ||
     workspaces.mixture.run || Object.keys(workspaces.mixture.files).length;
   const saved = m2 ? workspaces : Object.fromEntries(['reduce','fit','search'].map(key => [key,workspaces[key]]));
-  const project = { format: PROJECT_FORMAT, version: m2 ? 3 : 2, activeMode: mode, workspaces:saved,
-    report_recipe: savedWorkbenchReport() };
+  const project = structuredClone({format:PROJECT_FORMAT,version:m2?3:2,activeMode:mode,workspaces:saved,report_recipe:savedWorkbenchReport()});
+  project.integrity=await recordDigest(project);
   downloadText(`pdf-app-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(project, null, 2), 'application/json');
 }
 
 async function openProject(event) {
   const file = event.target.files[0];
   event.target.value = '';
-  if (!file || busy) return;
+  if (!file || busy || ComparePDF.waiting()) return;
   setBusy(true);
   try {
     const project = JSON.parse(await file.text());
+    if (project?.format === 'paira-gr-comparison') {
+      const {integrity,...body}=project;
+      if(!integrity || (await recordDigest(body))!==integrity || !Array.isArray(project.samples) || project.samples.length>12 ||
+         !project.samples.every(validFile))throw new Error('对比项目不完整或记录已修改。');
+      await ComparePDF.restore(body);
+      return;
+    }
     if (project?.format !== PROJECT_FORMAT || ![1, 2, 3].includes(project.version) || !Object.hasOwn(MODES, project.activeMode)) {
-      throw new Error('请选择 Paira 工作台导出的项目。');
+      throw new Error('请选择 PDF-APP 工作台导出的项目。');
+    }
+    if(project.integrity){
+      const {integrity,...body}=project;
+      if(await recordDigest(body)!==integrity)throw new Error('项目内容有变化，无法按原证据重开。请重新导入数据。');
     }
     const restored = Object.fromEntries(Object.keys(MODES).map(
       savedMode => [savedMode, !project.workspaces?.[savedMode] &&
         ((savedMode === 'search' && project.version === 1) || (['imaging','mixture'].includes(savedMode) && project.version < 3))
         ? newWorkspace(savedMode) : restoreWorkspace(savedMode, project.workspaces?.[savedMode])]
     ));
+    for(const [key,w] of Object.entries(restored)){
+      if(key==='reduce') for(const id of ['sample_text','background_text']){
+        const file=w.files[id];
+        if(!file)continue;
+        const bytes=new TextEncoder().encode(file.text.replace(/\r\n?/g,'\n').trim());
+        const hash=await crypto.subtle.digest('SHA-256',bytes);
+        file.normalized_sha256=Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('');
+        const prior=project.workspaces[key].files[id]?.normalized_sha256;
+        if(prior && prior!==file.normalized_sha256) throw new Error('归约输入的指纹与保存时不同，请检查原文件。');
+      }
+      const field=CURVE_INPUTS[key];
+      if(field && w.files[field]){
+        const checked=await reviewed(w.files[field]);
+        // Raw curve inspection has no record of the upstream reduction.
+        // Preserve only provenance of an identical, checked saved run.
+        const reduction=restored.reduce?.run?.result;
+        const recorded=reduction?.experiment && exportedCurve(reduction)===checked.text
+          ? reduction.experiment : w.run?.result?.experiment;
+        const prior=w.files[field].experiment;
+        if(project.integrity && prior?.raw_sha256 && prior.raw_sha256===checked.experiment.raw_sha256 &&
+           prior.raw_sha256===recorded?.raw_sha256 && w.run.request?.[field]===checked.text) {
+          for(const label of ['manual_fields','roles','sources','engine','effective','claim']){
+            if(Object.hasOwn(prior,label) && !Object.hasOwn(checked.experiment,label) &&
+               JSON.stringify(prior[label])===JSON.stringify(recorded[label]))
+              checked.experiment[label]=prior[label];
+          }
+        }
+        w.files[field]=checked;
+        if(w.run && (curveIssue(w.files[field],key) || w.run.result.experiment?.raw_sha256!==w.files[field].experiment.raw_sha256))w.needsReview=true;
+      }
+      if(w.run && !project.integrity && key!=='imaging')w.needsReview=true;
+    }
     workspaces = restored;
     resetImageFiles();
     mode = project.activeMode;
@@ -2326,17 +2626,18 @@ ui['open-project'].addEventListener('click', () => ui['project-file'].click());
 ui['project-file'].addEventListener('change', openProject);
 
 const quickStepNames = {
-  calibrate: '几何标定', integrate: '二维积分', reduce: '归约为 G(r)',
-  mixture: '单相与双相比较', fit: '结构拟合与精修', sequence: '整组序列逐帧分析'
+  compare: '多样品对比', calibrate: '几何标定', integrate: '二维积分', reduce: '归约为 G(r)',
+  search: '理论谱检索与自动精修', mixture: '单相与双相比较', fit: '结构拟合与精修', sequence: '整组序列逐帧分析'
 };
 const quickViewNames = {
-  imaging: '标定与积分', reduce: '归约图', mixture: '结构候选与残差', fit: '实验与精修叠图'
+  imaging: '标定与积分', reduce: '归约图', search: '候选结构与物相证据', mixture: '结构候选与残差', fit: '实验与精修叠图'
 };
 const workbenchReport = PdfReport.mount($('analysis-report'),{prefix:'workbench-report'});
 let workbenchReportData = null;
 
 function workbenchReportStage(target) {
   const workspace = workspaces[target];
+  if(workspace?.needsReview || (workspace?.run && !matchesRun(workspace,collectRequest(workspace,false).request)))return null;
   if (!(workspace?.run || workspace?.imagingState?.receipt || workspace?.imagingState?.calibrationReceipt)) return null;
   return {mode:target, workspace:{...workspace, imagingState:workspace.imagingState && {...workspace.imagingState}}};
 }
@@ -2344,7 +2645,9 @@ function workbenchReportStage(target) {
 function publishWorkbenchReport({files,steps,stages,state,message,createdAt}) {
   if (!stages.length) return;
   const data = {files,steps,stages,state,message,createdAt};
+  ComparePDF.clear();
   workbenchReportData = data;
+  LocalPDF.show(LocalPDF.choose(stages));
   const scope = stages.map(stage=>quickViewNames[stage.mode] || '结构候选').join('、');
   workbenchReport.publish({
     overview:scope+' · 含判断依据与生效参数',
@@ -2361,10 +2664,13 @@ function refreshManualReport(workspace) {
   const sameInput = target==='fit' && last?.mode===target &&
     last.workspace.run.request.pdf_text===workspace.run.request.pdf_text &&
     last.workspace.run.request.structure_text===workspace.run.request.structure_text &&
+    ['substrate_text','amorphous_text','tertiary_text'].every(k=>last.workspace.run.request[k]===workspace.run.request[k]) &&
+    last.workspace.run.request.secondary_text===workspace.run.request.secondary_text &&
     previous.stages.slice(0,-1).every(stage=>stage.workspace.run===workspaces[stage.mode].run);
   const stages = [...(sameInput ? previous.stages.slice(0,-1) : []),workbenchReportStage(target)];
   const files = sameInput ? previous.files : Object.values(workspace.run.names);
-  const message = target==='fit' ? '已按当前设置重新拟合。' : '已按当前设置归约。后续结构分析需用新曲线重新运行。';
+  const message = target==='fit' ? '已按当前设置重新拟合。' : target==='reduce' ? '已按当前设置归约。后续结构分析需用新曲线重新运行。' :
+    workspace.run.result.decision?.title || workspace.run.result.experiment?.claim || '已更新候选比较。';
   if (quickSession && quickSession.state==='done') {
     quickSession.views = stages.map(stage=>stage.mode);
     quickSession.steps = quickSession.views.map(id=>({id,state:'done'}));
@@ -2377,8 +2683,10 @@ function refreshManualReport(workspace) {
 }
 
 function clearWorkbenchReport() {
+  ComparePDF.clear();
   workbenchReportData = null;
   workbenchReport.clear();
+  LocalPDF.show(null);
 }
 
 function savedWorkbenchReport() {
@@ -2423,6 +2731,7 @@ function quickWorkspaceVisibility() {
   document.body.classList.toggle('quick-workspace-visible', Boolean(advanced || hasWork));
   document.body.classList.toggle('quick-result-only', !advanced && Boolean(quickSession?.views.includes(mode) ||
     (quickRunning && quickSession?.prepared===mode)));
+  LocalPDF.dock();
 }
 
 function renderQuick() {
@@ -2583,7 +2892,7 @@ async function runQuickWorkspace(workspace) {
 
 function quickPreview(file, info) {
   if (!(info.trustedGR || info.trustedDofr) || info.reciprocal || info.nonXray || !info.usableGrid) return;
-  const rows = observationRows(file.text);
+  const rows = observationRows(file.normalized || file.text);
   ui['result-content'].hidden = false;
   ui['empty-state'].hidden = true;
   ui['settings-details'].hidden = ui['compare-section'].hidden = $('metrics-details').hidden = true;
@@ -2625,9 +2934,13 @@ async function quickFile(input, allowDemoCurve = false) {
   const name = input.name;
   const hash = await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text.replace(/\r\n?/g,'\n').trim()));
   const normalized_sha256 = Array.from(new Uint8Array(hash),byte=>byte.toString(16).padStart(2,'0')).join('');
-  const file = {input,name,text,normalized_sha256};
+  let file = {input,name,text,normalized_sha256};
   if (sidecar) return {...file,kind:sidecar};
-  if (verifiedMixtureRecipe(file)) return {...file,kind:'dofr'};
+  if (/^\s*#\s*(?:comment\s*:\s*)?(?:neutrons?|electron diffraction)\b/im.test(text)) {
+    const checked=await reviewed(file);
+    return {...checked,kind:'gr',info:curveMetadata(checked)};
+  }
+  if (verifiedMixtureRecipe(file)) return {...await reviewed(file),kind:'dofr'};
   const reducedSignal = prefix.match(/^\s*#(?:L\s+|\s*)Q\s*\([^)]*\)\s+([FS])\s*\(Q\)/im)?.[1] ||
     prefix.match(/^\s*(?:#\s*)?outputtype\s*=\s*([fs])q\s*$/im)?.[1]?.toUpperCase();
   if (reducedSignal) return {...file,kind:'reciprocal',reducedSignal};
@@ -2636,10 +2949,22 @@ async function quickFile(input, allowDemoCurve = false) {
     return {...file,kind:'structure'};
   }
   if (/^\s*format\s+pdffit\b/mi.test(text) && /^\s*atoms\b/mi.test(text)) return {...file,kind:'structure'};
+  if (allowDemoCurve || /\.(gr|dofr)$/i.test(name) ||
+      /^(?:#\s*)?(?:quantity|probe|mode|window|qmax)\s*[:=]/im.test(text) && !readPatternMetadata(file).axis ||
+      /^\s*(?:#L\s+|#\s+)?r(?:\b|_A).{0,28}[\s,;][GgDdR](?:\b|_)/mi.test(text) ||
+      /^\s*#?\s*outputtype\s*=\s*gr\b/im.test(text) || /Get_XPDF/.test(text)) {
+    file=await reviewed(file);
+    const info=curveMetadata(file);
+    return {...file,kind:info.trustedDofr?'dofr':'gr',info};
+  }
   const info = curveMetadata(file);
   if (info.trustedDofr) return {...file,kind:'dofr',info};
   if (allowDemoCurve || (info.trustedGR && !info.reciprocal && !info.nonXray) ||
       (/\.gr$/i.test(name) && info.usableGrid && !info.reciprocal)) return Object.assign(file,{kind:'gr',info});
+  if (/\.(?:txt|dat|xye|xy|csv|tsv)$/i.test(name) && !readPatternMetadata(file).axis && (info.usableGrid || info.rows>=20)){
+    const checked=await reviewed(file);
+    if(checked.experiment.recipe || checked.experiment.quantity) return {...checked,kind:checked.experiment.quantity==='d'?'dofr':'gr',info:curveMetadata(checked)};
+  }
   if (/\.(?:poni|json)$/i.test(name)) return {...file,kind:'geometry'};
   const pattern = readPatternMetadata(file);
   if (pattern.valid || pattern.countMismatch) return Object.assign(file,{kind:'pattern',info});
@@ -2647,6 +2972,12 @@ async function quickFile(input, allowDemoCurve = false) {
 }
 
 function quickWindow(file) {
+  if(file.experiment){
+    const a=file.experiment;
+    if(a.errors.length)return {error:a.errors.join(' ')};
+    if(!a.window)return {};
+    return a.soper_lorch_width?{window:a.window,soper_lorch_width:a.soper_lorch_width}:{window:a.window};
+  }
   const header = file.text.split(/^[ \t]*[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?[ \t,;]/im,1)[0];
   const declared = [...new Set([...header.matchAll(/^[ \t]*(?:#[ \t]*)?window[ \t]*[:=][ \t]*([^#;\r\n]+)/gim)]
     .map(match=>match[1].trim().toLowerCase()))];
@@ -2700,7 +3031,7 @@ function reductionSidecar(file) {
   const format = fields.get('dataformat')?.toLowerCase();
   if ((format && !['twotheta','qa'].includes(format)) ||
       (fields.get('mode') && fields.get('mode').toLowerCase()!=='xray')) {
-    throw new Error('配置必须对应 X 射线 2θ（°）或 Q（Å⁻¹）强度。');
+    throw new Error('配置必须对应 X 射线 2θ（°）或 Q（1/Å）强度。');
   }
   const composition = fields.get('composition')?.replace(/\s+/g,'');
   if (composition && (composition.length>256 || !/^[A-Za-z0-9.()[\]]+$/.test(composition))) {
@@ -2824,20 +3155,20 @@ function planQuickReduction(sampleFile,backgroundFile,metadata,confirmed) {
     sources.push(composition+' 单质参考密度 '+density.toPrecision(3)+' g/cm³（xraylib 4.3.0）');
   }
   const scale = agreedValue('本底倍率',recipe.background_scale,sample.backgroundScale,cfg.backgroundScale);
-  if (scale==null) sources.push('本底倍率默认 1');
+  if (scale==null) sources.push(base.doseRatio!=null?base.doseNote:'由配对数据检查空白倍率');
   const qmaxinst = agreedValue('仪器 Qmax',sample.qmaxinst,cfg.qmaxinst);
   const qmax = agreedValue('Qmax',recipe.qmax,sample.qmax,cfg.qmax);
   const qmin = agreedValue('Qmin',recipe.qmin,sample.qmin,cfg.qmin);
   if (qmaxinst && qmax>qmaxinst) throw new Error('配置的 Qmax 超出 Qmaxinst，请核对实验截断值。');
-  if (qmaxinst) sources.push('Qmaxinst ' + formatValue(qmaxinst) + ' Å⁻¹');
+  if (qmaxinst) sources.push('Qmaxinst ' + formatValue(qmaxinst) + ' 1/Å');
   if (cfg.rmin>0) sources.push('归约网格从 0 Å 开始，未应用配置的 rmin');
   Object.assign(config,{
     axis,axis_unit:axis==='two_theta' ? 'degrees' : axis==='q' ? '1/angstrom' : '',
-    wavelength,composition,density:density ?? '',background_scale:scale ?? 1,
+    wavelength,composition,density:density ?? '',background_scale:scale ?? base.doseRatio ?? '',qmaxinst:qmaxinst ?? '',
     qmin:Math.max(qmin ?? 0.5,coverage?.[0] ?? 0),qmax:qmax ?? '',
     rmax:cfg.rmax ?? config.rmax,rstep:cfg.rstep ?? config.rstep
   });
-  if (qmin==null) sources.push('默认 Qmin ' + formatValue(config.qmin) + ' Å⁻¹');
+  if (qmin==null) sources.push('默认 Qmin ' + formatValue(config.qmin) + ' 1/Å');
   else if (qmin<config.qmin) sources.push('Qmin 已限于共同实测范围');
   const issue = reductionRangeIssue(config,coverage,qmaxinst);
   metadata.pair = {sample:sampleFile.name,background:backgroundFile.name};
@@ -2856,8 +3187,8 @@ function reductionRangeIssue(config,coverage,qmaxinst) {
   return '';
 }
 
-function quickStoredFile({name,text,normalized_sha256}) {
-  return {name,text,normalized_sha256};
+function quickStoredFile({name,text,normalized_sha256,normalized,experiment}) {
+  return {name,text,normalized_sha256,normalized,experiment};
 }
 
 async function quickManifest(files) {
@@ -2867,7 +3198,7 @@ async function quickManifest(files) {
     try { data = JSON.parse((await file.text()).replace(/^\uFEFF/,'')); }
     catch (error) { if (!(error instanceof SyntaxError)) throw error; }
     if (Array.isArray(data) || Array.isArray(data?.frames)) manifests.push({name:file.name, kind:'sequence'});
-    else if (data?.format === PROJECT_FORMAT) manifests.push({name:file.name, kind:'project', file});
+    else if (data?.format === PROJECT_FORMAT || data?.format === 'paira-gr-comparison') manifests.push({name:file.name, kind:'project', file});
   }
   if (manifests.length>1) throw new Error('一次请上传一个帧表或项目，以及与它对应的实验文件。');
   return manifests[0];
@@ -2896,8 +3227,8 @@ async function handoffQuickSequence(files, manifestName) {
   location.assign('/sequence?upload='+token);
 }
 
-async function runQuickCurve(curve, structure, demo) {
-  const target = structure ? 'fit' : 'mixture';
+async function runQuickCurve(curve, structure, demo, upstreamLocal=null) {
+  const target = structure ? 'fit' : (curve.kind === 'dofr' || verifiedMixtureRecipe(curve)) ? 'mixture' : 'search';
   const workspace = newWorkspace(target);
   const info = curve.info || curveMetadata(curve);
   const recipe = verifiedMixtureRecipe(curve);
@@ -2908,7 +3239,50 @@ async function runQuickCurve(curve, structure, demo) {
     structure ? '已识别实验 G(r) 和结构模型。' : '已识别实空间曲线。');
   workspace.files[CURVE_INPUTS[target]] = quickStoredFile(curve);
   if (structure) workspace.files.structure_text = quickStoredFile(structure);
+  for(const key of ['substrate_text','amorphous_text','tertiary_text'])if(structure?.[key])workspace.files[key]=quickStoredFile(structure[key]);
+  if(structure?.secondary)workspace.files.secondary_text=quickStoredFile(structure.secondary);
   applyCurveSetup(workspace,curve);
+  if (!demo) {
+    const field = $('quick-chemistry');
+    if (field?.value.trim()) {
+      workspace.config[structure ? 'phase_elements' : 'elements'] = field.value.trim();
+      field.value = '';
+    }
+  }
+  // Preserve low-r data for short bonds in molecular and oxyanion CIFs.
+  // Only set defaults on first upload. Retain the measured and rpoly bounds.
+  if(structure && !demo && /^\s*_atom_site_fract_x\s*$/im.test(structure.text)){
+    const symbols=new Set();
+    // CIF columns are named. Quoted labels and column order vary across archives.
+    for(const block of structure.text.split(/^\s*loop_\s*(?:#.*)?$/im).slice(1)){
+      const fields=[];
+      for(const raw of block.split(/\r?\n/)){
+        const line=raw.trim();
+        if(!line || line.startsWith('#'))continue;
+        if(line.startsWith('_')){
+          if(fields.includes('_atom_site_fract_x')&&symbols.size)break;
+          fields.push(line.split(/\s/)[0].toLowerCase());continue;
+        }
+        const i=fields.indexOf('_atom_site_type_symbol');
+        if(i<0 || !fields.includes('_atom_site_fract_x') || /^(?:data_|stop_|;)/i.test(line))break;
+        const tokens=line.match(/'[^']*'|"[^"]*"|[^\s]+/g)||[];
+        const m=(tokens[i]||'').replace(/["']/g,'').match(/^([A-Za-z]{1,2})(?:[0-9+-]+)?$/);
+        if(m && tokens.length>=fields.length)symbols.add(m[1].toLowerCase());
+      }
+    }
+    // For legacy label-only structures, use a plain, unambiguous formula sum.
+    // Used only for the initial window. Structural interpretation stays server-side.
+    if(!symbols.size && !/^\s*_atom_site_type_symbol\s*$/im.test(structure.text)){
+      const formulas=[...structure.text.matchAll(/^[ \t]*_chemical_formula_sum[ \t]+['"]?([A-Z][A-Za-z0-9 \t.]*)['"]?[ \t]*\r?$/gim)];
+      if(formulas.length===1 && /^(?:[A-Z][a-z]?[0-9.]*[ \t]*)+$/.test(formulas[0][1]))
+        for(const e of formulas[0][1].match(/[A-Z][a-z]?/g))symbols.add(e.toLowerCase());
+    }
+    const has=symbol=>symbols.has(symbol.toLowerCase());
+    const organic=has('C') && has('H');
+    const oxyanion=has('O') && ['B','C','N','P','S','Si'].some(has);
+    if(organic || oxyanion)workspace.config.rmin=Math.max(1,info.start,info.rpoly??0);
+    if(organic && workspace.config.rmin<=4)workspace.config.rmax=Math.min(10,info.end);
+  }
   const windowSettings = recipe ? {} : quickWindow(curve);
   if (verifiedExample && !recipe) {
     const config = Object.fromEntries(Object.entries(demo.config).filter(([key])=>Object.hasOwn(workspace.config,key)));
@@ -2918,21 +3292,35 @@ async function runQuickCurve(curve, structure, demo) {
   }
   if (!structure && !windowSettings.error) Object.assign(workspace.config,windowSettings);
   const {qmax,elements,rmin,rmax} = workspace.config;
-  const issue = info.nonXray || info.reciprocal ? '当前入口自动分析 X 射线实空间曲线。请核对文件的信号类型。'
+  if(!dOfR && !curveIssue(curve,target) && info.usable && !info.nonXray && !info.reciprocal &&
+     (info.trustedGR || verifiedExample || (!info.labeled && /\.gr$/i.test(curve.name)))) {
+    // Let the observation stand even when refinement, catalog lookup or its metadata fails.
+    try {
+      const first=upstreamLocal || (await requestApi('/api/peaks',{gr_text:curve.text,config:{confirm_gr:true}})).local;
+      if(first) {
+        quickSession.local=first;
+        LocalPDF.show(first);
+        quickSession.message='已读出实测峰表，继续核对结构与实验条件。';
+        renderQuick();
+      }
+    } catch (err) {quickSession.localError=err.message;}
+  }
+  const issue = curveIssue(curve,target) || (info.nonXray || info.reciprocal ? '当前入口自动分析 X 射线实空间曲线。请核对文件的信号类型。'
     : structure && dOfR ? '该实验曲线是 GudrunX d(r)。已知结构精修需要同定义的 G(r)。'
-    : !dOfR && !verifiedExample && !info.trustedGR ? '尚无法从表头确认曲线定义。请在高级参数中核对 G(r) 的来源与实验条件。'
+    : !dOfR && !verifiedExample && !info.trustedGR && !((target==='search'||(structure&&workspace.qmaxSource==='inferred')) && /\.gr$/i.test(curve.name) && !info.labeled) ? '尚无法从表头确认曲线定义。请在高级参数中核对 G(r) 的来源与实验条件。'
     : !(dOfR ? info.usableGrid : info.usable) ? '曲线网格或误差列需复核。'
-    : structure && info.rows>20000 ? '已知结构精修目前最多读取 20,000 个输入点，请提供保留原步长的所需 r 区间。'
+    : structure && info.rows>100000 ? '已知结构精修目前最多读取 100,000 行原始数据，请提供保留原步长的所需 r 区间。'
     : windowSettings.error ? windowSettings.error
     : structure && windowSettings.window && windowSettings.window !== 'none' ? '该 G(r) 使用了额外变换窗。当前自动精修无法复现此窗口。'
-    : !recipe && !(qmax > 0) ? (dOfR ? '已识别 GudrunX d(r)。请从归约记录补充实验 Qmax。' : '请从归约记录补充实验 Qmax。')
-    : !structure && !elements ? '请补充样品的元素种类。'
+    : target==='search' && info.uncertain ? '表头 Qmax 有冲突，请核对实验设置。'
+    : target!=='search' && !recipe && !(qmax > 0) ? (dOfR ? '已识别 GudrunX d(r)。请从归约记录补充实验 Qmax。' : target==='fit' && curve.experiment?.bandwidth?.reason ? 'Qmax 无法可靠估计。'+curve.experiment.bandwidth.reason+'，请提供归约记录。' : '请从归约记录补充实验 Qmax。')
+    : needsElements(target) && !elements?.trim() ? '请补充样品的元素种类。'
     : rmin < Math.max(info.start,verifiedExample || recipe ? 0 : (info.rpoly ?? 0)) - 1e-7 ||
       rmax > info.end + 1e-7 || rmax-rmin < Math.max(2,20*info.step) - 1e-7
-      ? '当前拟合区间与实测范围不匹配，请检查 r 范围。' : '';
+      ? '当前拟合区间与实测范围不匹配，请检查 r 范围。' : '');
   if (issue) {
-    const canContinue = !info.nonXray && !info.reciprocal &&
-      (dOfR ? !structure && info.usableGrid : info.usable) && (!structure || info.rows<=20000) &&
+    const canContinue = !curveIssue(curve,target) && !info.nonXray && !info.reciprocal &&
+      (dOfR ? !structure && info.usableGrid : info.usable) && (!structure || info.rows<=100000) &&
       !windowSettings.error && (!structure || !windowSettings.window || windowSettings.window==='none');
     if (canContinue) quickSession.resume = {workspace};
     quickActivate(workspace);
@@ -2942,7 +3330,10 @@ async function runQuickCurve(curve, structure, demo) {
     if (canContinue) ui['run-button'].textContent='确认条件并继续';
     return;
   }
-  await runQuickWorkspace(workspace);
+  const res=await runQuickWorkspace(workspace);
+  if(upstreamLocal && res.local && LocalPDF.compatible(upstreamLocal,res.local)){
+    res.local={...upstreamLocal,model:res.local.model,source:res.local.source};
+  }
 }
 
 function quickReducedFit(reduction, structure) {
@@ -2950,8 +3341,7 @@ function quickReducedFit(reduction, structure) {
   const workspace = newWorkspace('fit');
   const {qmax,rmin,rmax} = reduction.run.result.settings;
   const values = reduction.run.result.curves.pdf;
-  const text = `# Qmax = ${qmax} A^-1\n#L r(Å) G(Å^-2)\n` + values.map(row=>row.join(' ')).join('\n') + '\n';
-  const pdf = {...curve.files.gr_text,text};
+  const pdf = curve.files.gr_text;
   workspace.files = {pdf_text:pdf,structure_text:quickStoredFile(structure)};
   applyCurveSetup(workspace,pdf);
   Object.assign(workspace.config,{qmax, rmin:rmin ?? workspace.config.rmin, rmax:Math.min(20,rmax ?? 20,values.at(-1)[0])});
@@ -2967,11 +3357,15 @@ async function runQuickReduction(workspace, structure) {
     quickReview('G(r) 已生成。当前自动结构精修无法复现这次归约使用的变换窗。');
     return;
   }
-  const curve = structure ? quickReducedFit(workspace,structure) : reducedCurveWorkspace(workspace,'mixture');
+  if(reduced.selection?.review) {
+    quickReview('归约已完成。请复核空白、校正量与峰位稳定性，暂不自动判相。');
+    return;
+  }
+  const curve = structure ? quickReducedFit(workspace,structure) : reducedCurveWorkspace(workspace,'search');
   if (!structure) {
     const rows = reduced.curves.pdf;
     curve.config.rmin = Math.max(rows[0][0],1.5);
-    curve.config.rmax = Math.min(rows.at(-1)[0],10);
+    curve.config.rmax = Math.min(rows.at(-1)[0],20);
     if (curve.config.rmax-curve.config.rmin < Math.max(2,20*(rows[1][0]-rows[0][0])) - 1e-7) {
       quickReview('已保留归约图。实空间有效范围过短，结构比较需要复核。');
       return;
@@ -3000,7 +3394,7 @@ async function runQuickPatterns(patterns, structure, metadata, assignedPair) {
   }
   const [sample,background] = pair;
   const plan = planQuickReduction(sample,background,metadata,Boolean(assignedPair));
-  quickPlan(['reduce',structure ? 'fit' : 'mixture'],'已识别一维散射样品和本底。');
+  quickPlan(['reduce',structure ? 'fit' : 'search'],'已识别一维散射样品和本底。');
   const workspace = newWorkspace('reduce');
   workspace.files = {sample_text:quickStoredFile(sample),background_text:quickStoredFile(background)};
   Object.assign(workspace.config,plan.config);
@@ -3018,7 +3412,7 @@ async function runQuickPatterns(patterns, structure, metadata, assignedPair) {
 }
 
 async function runQuickDetector(files, structure) {
-  quickPlan(['calibrate','integrate','reduce',structure ? 'fit' : 'mixture'],'已识别探测器文件，正在核对采集组。');
+  quickPlan(['calibrate','integrate','reduce',structure ? 'fit' : 'search'],'已识别探测器文件，正在核对采集组。');
   if (files.some(file=>file.input.size>128*1024*1024)) {
     quickReview('探测器文件超出自动核对范围。请在二维工作台指定帧和已标定几何。');
     return;
@@ -3097,6 +3491,21 @@ function prepareQuickDetectorReduction(receipt) {
 async function routeQuickGroup(files, demo) {
   if (!files.length || files.length>513) throw new Error('请选择一组实验文件。');
   if (new Set(files.map(file=>file.name)).size!==files.length) throw new Error('文件同名。请先区分文件名。');
+  const metaFiles=files.filter(f=>/^paira-gr\.json$/i.test(f.name));
+  if(metaFiles.length){
+    const gr=files.filter(f=>/\.gr$/i.test(f.name));
+    if(metaFiles.length!==1||metaFiles[0].size>131072||gr.length!==1||gr[0].size>4000000)throw new Error('实验清单需要一份无表头 .gr 和一份 paira-gr.json。');
+    const spec=JSON.parse(await metaFiles[0].text());
+    const bytes=await gr[0].arrayBuffer();
+    const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('');
+    const rows=spec?.files?.filter?.(r=>r.gr_sha256===hash);
+    const q=rows?.[0]?.qmax_invA;
+    const text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+    if(spec?.probe!=='xray'||spec.quantity!=='G'||spec.r_unit!=='A'||spec.g_unit!=='A^-2'||rows?.length!==1||!Number.isFinite(q)||q<=0||q>60||bytes.byteLength>4000000||text.split(/\r?\n/).some(l=>l.trim()&&!/^[+\-.\d]/.test(l.trim())))throw new Error('实验清单需为 X 射线 G(r)，单位 A、A^-2。请核对文件哈希、Qmax 和裸数据。');
+    const head='# probe = xray\n# q_unit = A^-1\n# quantity = G\n# qmax = '+q+'\n# r (A) G(r) (A^-2)\n# source_gr_sha256 = '+hash+'\n';
+    files=files.filter(f=>f!==metaFiles[0]).map(f=>f===gr[0]?new File([head,text],f.name,{type:'text/plain'}):f);
+  }
+
   const manifest = await quickManifest(files);
   if (manifest?.kind === 'sequence') {
     await handoffQuickSequence(files,manifest.name);
@@ -3108,18 +3517,29 @@ async function routeQuickGroup(files, demo) {
     setQuickFiles(input,[manifest.file]);
     await openProject({target:input});
     if (ui.status.dataset.kind==='error') throw new Error(ui.status.textContent);
+    if (ComparePDF.active())return;
     quickSession.prepared = mode;
-    quickSession.message = '已打开保存的 Paira 项目。';
+    quickSession.message = '已打开保存的 PDF-APP 项目。';
     return;
   }
   if (files.length>128) throw new Error('没有检测到帧表，最多可直接识别 128 份曲线。');
   const entries = await Promise.all(files.map(file=>quickFile(file,
     file===demo?.files.gr_text || file===demo?.files.pdf_text)));
   const structures = entries.filter(file=>file.kind==='structure');
-  if (structures.length>1) throw new Error('已读到多个结构模型。请在高级参数中选择用于精修的 CIF 或 STRU。');
+  if (structures.length>3) throw new Error('一次最多提供三份 CIF。');
   const [structure] = structures;
   const sidecars = entries.filter(file=>['cfg','instrument'].includes(file.kind));
-  const inputs = entries.filter(file=>file!==structure && !sidecars.includes(file));
+  const references=structure ? entries.filter(f=>/^(substrate|amorphous)\.gr$/i.test(f.name) && f.kind==='gr' && entries.filter(v=>v.kind==='gr').length>1):[];
+  const inputs = entries.filter(file=>!structures.includes(file) && !sidecars.includes(file) && !references.includes(file));
+  for(const f of references){
+    const key=f.name.split('.')[0].toLowerCase()+'_text';
+    if(inputs.length!==1 || inputs[0].kind!=='gr'||structure[key])throw new Error('需要一条样品 G(r)，每种参考只选一条。');
+    structure[key]=f;
+  }
+  if(structures.length>=2){
+    if(inputs.length!==1 || inputs[0].kind!=='gr'||!structures.every(v=>/^\s*data_/im.test(v.text)))throw new Error('多相比较需要一条 G(r) 和两至三份 CIF。');
+    structure.secondary=structures[1];if(structures[2])structure.tertiary_text=structures[2];
+  }
   if (sidecars.length && !(inputs.length===2 && inputs.every(file=>file.kind==='pattern'))) {
     quickReview('配置和仪器记录请与一份样品、一份本底强度同时上传，可附一份结构文件。');
     return;
@@ -3130,14 +3550,27 @@ async function routeQuickGroup(files, demo) {
   }
   const reciprocal = inputs.find(file=>file.kind==='reciprocal');
   if (reciprocal) {
-    quickReview(`检测到已归约的 ${reciprocal.reducedSignal}(Q)。请上传同次归约得到的 G(r)，以继续当前结构分析流程。`);
+    const head=reciprocal.text.split(/^\s*[+-]?(?:\d|\.\d)/m)[0];
+    const field=key=>head.match(new RegExp('^\\s*#?\\s*'+key+'\\s*=\\s*([^\\s#]+)','im'))?.[1]?.toLowerCase();
+    if (inputs.length===1 && field('mode')==='xray' && field('definition')==='faber_ziman' &&
+        field('input_window')==='none' && (field('axis_unit')==='1/angstrom'|| /#L\s+Q\((?:Å|A)\^-1\)/i.test(head))) {
+      const config={mode:'xray',signal:reciprocal.reducedSignal.toLowerCase()+'q',definition:'faber_ziman',input_window:'none',axis:'q',axis_unit:'1/angstrom'};
+      for(const k of ['qmin','qmax','rstep','rmax']) if(field(k))config[k]=Number(field(k));
+      const data=await requestApi('/api/transform',{sample_text:reciprocal.text,config});
+      const converted=await quickFile(new File([data.gr_text],reciprocal.name+'-direct.gr'));
+      await runQuickCurve(converted,structure,null,data.local);
+      quickSession.message='直接从 '+reciprocal.reducedSignal+'(Q) 变换，未重复扣空白。'+quickSession.message;
+      return;
+    }
+    quickReview(`检测到已归约的 ${reciprocal.reducedSignal}(Q)。请提供 G(r)，或单独上传含 mode=xray、axis_unit=1/angstrom、definition=faber_ziman、input_window=none 的已核实曲线。`);
     return;
   }
   const gr = inputs.filter(file=>['gr','dofr'].includes(file.kind));
   if (gr.length===inputs.length && gr.length===1) {
     await runQuickCurve(gr[0],structure,demo);
   } else if (!structure && gr.length===inputs.length && gr.length>=2 && gr.every(file=>file.kind==='gr')) {
-    await handoffQuickSequence(files);
+    if (gr.length>12) await handoffQuickSequence(files);
+    else await ComparePDF.start(gr.map(({name,text})=>({name,text})));
   } else if (inputs.some(file=>file.kind==='detector') && inputs.every(file=>['detector','mask','geometry'].includes(file.kind))) {
     await runQuickDetector(inputs,structure);
   } else if (inputs.length===2 && inputs.every(file=>file.kind==='pattern')) {
@@ -3161,7 +3594,7 @@ async function quickDemo(name) {
 }
 
 async function startQuick(readGroup) {
-  if (quickRunning || busy) return;
+  if (quickRunning || busy || ComparePDF.waiting()) return;
   quickSession = {state:'running',message:'正在识别输入文件与实验条件…',steps:[],views:[],prepared:null,files:[]};
   clearWorkbenchReport();
   $('quick-advanced').open = false;
@@ -3203,19 +3636,24 @@ async function executeQuick(action) {
       quickSession.state = 'done';
       if (quickSession.views.length) {
         const result = current().run.result;
-        quickSession.message = mode==='mixture' ? ({
+        quickSession.message = result.decision?.title || (mode==='mixture' ? ({
           pair_supported:'分析完成。当前数据支持库内双相候选。',
           single_reference:'分析完成。保留单相参照，第二相证据不足。',
           single_only:'分析完成。当前库内有可比单相模型。',
           insufficient:'分析完成。当前结构证据不足，已保留实测曲线。'
         }[mixtureDecision(result).classification] || '分析完成。请查看结果。') :
-          '分析完成。可查看实验、精修和残差曲线。';
+          '分析完成。可查看实验、精修和残差曲线。');
+      }
+      if(quickSession.views.length && current().run?.result.experiment?.level==='explore'){
+        const alerts=current().run.result.experiment.warnings;
+        quickSession.message=alerts.find(v=>v.includes('仅供探索') || v.includes('暂不判相')) || '缺少完整实验条件，仅供探索。';
       }
       if (quickSession.confirmed) quickSession.message = '已按确认的实验条件继续。' + quickSession.message;
       quickSession.resume = null;
     }
   } catch (error) {
     quickReview(error.message);
+
     if (quickSession.resume) quickOpenAdvanced();
   } finally {
     quickRunning = false;
@@ -3226,6 +3664,14 @@ async function executeQuick(action) {
       stages, files:quickSession.files, steps:quickSession.steps.map(step=>({...step})),
       state:quickSession.state, message:quickSession.message, createdAt:new Date().toISOString()
     });
+    else if(quickSession.local){
+      const z=quickSession.local;
+      const msg=quickSession.message;
+      LocalPDF.show(z);
+      workbenchReport.publish({overview:'实测峰表 · 结构分析待复核',
+        build:()=>({title:'Paira 实测峰表',downloadName:'Paira-局部结构',meta:[['输入',quickSession.files.join('、')],['原始 SHA-256',z.source||'—']],
+        summary:['仅完成实测峰分析。',msg],stages:[LocalPDF.stage(z)]})});
+    }
   }
 }
 
@@ -3265,3 +3711,15 @@ quickDrop.addEventListener('drop',event=>{
 });
 
 renderMode();
+
+(async function showBuild(){
+  const el=document.querySelector('.build-info');
+  if (!el) return;
+  try{
+    const response=await fetch('/api/health',{cache:'no-store'});
+    if(!response.ok)throw Error();
+    const h=await response.json();
+    hasTheoryLibrary = Boolean(h.theory?.spectra);
+    el.textContent='Paira · '+h.version+' · R1'+(h.theory?.spectra?' · COD '+h.theory.spectra.toLocaleString('en-US')+' 条 · X 射线 Q25':' · 使用内置参考结构库');
+  }catch{el.textContent='Paira · 计算服务暂时无法连接'}
+})();

@@ -169,7 +169,17 @@ def _finite_sine_transform(q: np.ndarray, fq: np.ndarray, r: np.ndarray, window:
     return result
 
 
-def reduce(sample_text: str, background_text: str, config: dict) -> dict:
+def reduce(sample_text,background_text,config):
+    if isinstance(config,dict) and (config.get("reduction_method") in ("joint","balanced") or
+            ("reduction_method" not in config and ("qmax" not in config or "background_scale" not in config or "ruland" in config or "qmaxinst" in config or "sample_monitor" in config or "sample_transmission" in config))):
+        from .adaptive import choose
+        return choose(sample_text,background_text,config)
+    if isinstance(config,dict) and 'ruland' in config:
+        raise InputError('profile','仪器响应需使用联合归约。')
+    return _standard(sample_text,background_text,config)
+
+
+def _standard(sample_text: str, background_text: str, config: dict) -> dict:
     """Reduce paired intensity measurements to Faber–Ziman S(Q), F(Q), and G(r)."""
     if (isinstance(sample_text, str) and isinstance(background_text, str)
             and sample_text.strip() and sample_text == background_text):
@@ -224,6 +234,9 @@ def reduce(sample_text: str, background_text: str, config: dict) -> dict:
         raise InputError("identical_sample_background", "样品和背景的横轴与强度完全相同。请提供对应的独立背景数据。")
     sample_q = _to_q(sample_x, axis, wavelength, "样品")
     background_q = _to_q(background_x, axis, wavelength, "背景")
+    from .adaptive import validate_grid
+    for x,label in [(sample_q,"样品"),(background_q,"本底")]:
+        validate_grid(x,qmin,qmax,label)
     # A contiguous zero tail is padding, not usable high-Q coverage.
     usable = []
     for xq, signal, label in ((sample_q, sample, "样品"), (background_q, background, "本底")):
@@ -273,7 +286,14 @@ def reduce(sample_text: str, background_text: str, config: dict) -> dict:
     with np.errstate(over="ignore", invalid="ignore"):
         calibration = {"applied":False, "method":"kmn", "reason":"用户选择原始 KMN。"}
         original_scale = float(normalization_scale)
-        if method == "auto":
+        if "ruland" in config:
+            from .adaptive import calibrated
+            wavelength=_number(config,"wavelength","Ruland 修正所需波长（Å）")
+            sq,normalization_scale,calibration=calibrated(q,intensity,f_squared_mean,
+                f_mean_squared,incoherent,wavelength,_number(config,"ruland","Ruland"),
+                _number(config,"scale_from","高 Q 定标起点",5*qmax/6))
+            fq=q*(sq-1.)
+        elif method == "auto":
             sq, new_scale, calibration = auto_background(
                 q, intensity, sq, f_squared_mean, f_mean_squared, incoherent,
                 atomic_density, composition, window)
@@ -311,6 +331,8 @@ def reduce(sample_text: str, background_text: str, config: dict) -> dict:
         warnings.append("r 步长超过 π/Qmax，可能漏掉实空间振荡。")
     if abs(high_q_mean_s-1.) > .05:
         warnings.append("高 Q 端 S(Q) 均值偏离 1 超过 5%，请复核归一化、仪器修正与样品本底。")
+    if "ruland" in config:
+        warnings.append("采用指定的 Ruland 修正。未补做吸收和偏振校正，勿与已扣康普顿项的数据叠用。")
     if calibration["applied"]:
         warnings.append("自动扣除额外平坦本底。低 r 估计区不作结构解释，未假定仪器几何或吸收参数。")
     if sample_columns == 3 or background_columns == 3:
@@ -356,8 +378,9 @@ def reduce(sample_text: str, background_text: str, config: dict) -> dict:
             "rstep": rstep,
             "window": window,
             "reduction_method": method,
-            "normalization": "high_q_low_r" if calibration["applied"] else "krogh_moe_norman",
-            "normalization_attenuation": None if calibration["applied"] else ATTENUATION,
+            **({"ruland":calibration["ruland"],"scale_from":calibration["high_from"]} if "ruland" in config else {}),
+            "normalization": "ruland_high_q" if "ruland" in config else "high_q_low_r" if calibration["applied"] else "krogh_moe_norman",
+            "normalization_attenuation": None if "ruland" in config or calibration["applied"] else ATTENUATION,
             "kmn_scale": original_scale,
             "flat_background": calibration.get("flat", 0.0),
             "s_divisor": calibration.get("s_divisor", 1.0),

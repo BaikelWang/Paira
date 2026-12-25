@@ -55,7 +55,7 @@ const PdfReport = (() => {
   function render(model) {
     const article = element("article", undefined, "pdf-report");
     const head = element("header", undefined, "pdf-report-heading");
-    head.append(element("h1", model.title || "Paira 分析报告"));
+    head.append(element("h1", model.title || "PDF-APP 分析报告"));
     if (model.meta?.length) head.append(facts(model.meta));
     article.append(head);
     if (model.summary?.length) article.append(labeledList("分析结论", model.summary));
@@ -231,7 +231,7 @@ const PdfReport = (() => {
     } catch {
       // The report remains readable and its figures remain embedded without styling.
     }
-    const page = document.implementation.createHTMLDocument(model.title || "Paira 分析报告");
+    const page = document.implementation.createHTMLDocument(model.title || "PDF-APP 分析报告");
     page.documentElement.lang = "zh-CN";
     const charset = page.createElement("meta");
     charset.setAttribute("charset","utf-8");
@@ -312,7 +312,7 @@ const PdfReport = (() => {
         const url=URL.createObjectURL(new Blob([html],{type:"text/html;charset=utf-8"}));
         const link=element("a");
         link.href=url;
-        const name=(result.downloadName || result.title || "Paira-分析报告").replace(/[^\p{L}\p{N}_.-]+/gu,"-").slice(0,100);
+        const name=(result.downloadName || result.title || "PDF-APP-分析报告").replace(/[^\p{L}\p{N}_.-]+/gu,"-").slice(0,100);
         link.download=name+".html";
         link.click();
         setTimeout(()=>URL.revokeObjectURL(url),1000);

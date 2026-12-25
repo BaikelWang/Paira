@@ -4,7 +4,11 @@ const imageFieldGroups = {
   'image-reader-fields': [
     ['hdf5_dataset','HDF5 数据集路径','text',''], ['frame_index','帧号（从 0 起）','number',0],
     ['background_hdf5_dataset','本底数据集路径','text',''], ['background_frame_index','本底帧号','number',0],
-    ['mask_hdf5_dataset','掩膜数据集路径','text',''], ['mask_frame_index','掩膜帧号','number',0]
+    ['mask_hdf5_dataset','掩膜数据集路径','text',''], ['mask_frame_index','掩膜帧号','number',0],
+    ['saturation_limit','线性上限（原图数值，可选）','number',''],
+    ['prior_wavelength_angstrom','采集记录波长（Å，可选）','number',''],
+    ['prior_distance_mm','独立记录的有效距离（mm）','number',''],
+    ['distance_tolerance_mm','有效距离允许偏差（±mm）','number','']
   ],
   'image-calibration-fields': [
     ['calibrant','标样','text','LaB6'], ['detector','pyFAI 探测器名或 generic','text','generic'],
@@ -219,6 +223,10 @@ function showImaging() {
       const field = buildField(def, state.fields[key] ?? initial, 'image-'+key, value => {
         state.fields[key] = value;
         state.manualImageSettings = true;
+        if (id === 'image-calibration-fields' || ['mask_hdf5_dataset','mask_frame_index','saturation_limit',
+            'prior_wavelength_angstrom','prior_distance_mm','distance_tolerance_mm'].includes(key)) {
+          if (imageGeometrySource(state)==='calibration') state.geometryStale = true;
+        }
         autoImageRevision += 1;
         const frameChanged = ['hdf5_dataset','frame_index','mask_hdf5_dataset','mask_frame_index'].includes(key);
         markImageInputsChanged(frameChanged);
@@ -266,6 +274,7 @@ function imageRunBlocker(operation) {
     }
   }
   if (operation === 'integrate') {
+    if (imageState().geometryStale) return '标定输入已变更或最近标定失败，请重新标定或载入独立几何。';
     if (!imageState().geometry) return '积分需先通过标定或载入 PONI／几何 JSON。';
     if ($('i-background').files.length && !$('i-same').value) return '请选择样品和本底的几何匹配依据。';
   }
@@ -291,7 +300,8 @@ function updateImageStages() {
   }
   const source = imageGeometrySource(state);
   const latestCalibration = latest?.operation === 'calibrate' ? latest.result.calibration : null;
-  const geometryReady = source === 'calibration' ? '标定通过，可用于积分' : source ? '已载入外部几何' : '等待可用几何';
+  const geometryReady = state.geometryStale ? '旧几何待复核 · 已暂停积分' :
+    source === 'calibration' ? '标定通过，可用于积分' : source ? '已载入外部几何' : '等待可用几何';
   $('geometry-label').textContent = source ? geometryReady+' · '+(state.geometryName || '当前项目几何') : '尚无可用几何。';
   imageCalibrationStatus.textContent = imageRunBlocker('calibrate') || '可直接标定，也可先预览并补选环点。';
   imageIntegrationStatus.textContent = imageRunBlocker('integrate') || '请核对当前样品的探测器、波长和几何。';
@@ -302,8 +312,8 @@ function updateImageStages() {
     ['导入', $('i-image').files.length ? '当前文件已就绪' : latest ? '项目已恢复 · 重算需选原文件' : '请选择探测器文件',
       $('i-image').files.length ? 'ready' : 'pending'],
     ['标定与几何',latestCalibration?.status === 'review_required'
-      ? (source ? '本次需复核 · 仍使用先前几何' : '本次标定需复核') : geometryReady,
-      latestCalibration?.status === 'review_required' ? 'review' : source ? 'ready' : 'pending'],
+      ? '本次标定需复核' : geometryReady,
+      state.geometryStale || latestCalibration?.status === 'review_required' ? 'review' : source ? 'ready' : 'pending'],
     ['积分',latest?.operation === 'integrate'
       ? (state.resultStale ? '可复核上次曲线' : '一维曲线已生成') : imageRunBlocker('integrate') ? '待输入与几何' : '可手动运行',
       latest?.operation === 'integrate' || !imageRunBlocker('integrate') ? 'ready' : 'pending']
@@ -369,6 +379,7 @@ function drawDetector(preview, rings, points, calibration) {
     const markers = [
       [calibration?.train_points,'#62c6ff',2],
       [calibration?.holdout_points,'#ffc857',3],
+      [calibration?.sector_points,'#d99bff',2.5],
       [points,'#ff845c',3]
     ];
     for (const [source,color,radius] of markers) {
@@ -487,13 +498,37 @@ function renderImageCalibration(output, calibration, geometry) {
     '标样':calibration.calibrant,
     '拟合点 RMS（1/Å）':imageNumber(calibration.rms_q),
     '留出点 RMS（1/Å）':imageNumber(calibration.holdout_rms_q),
+    '独立扇区 RMS（1/Å）':calibration.sector_validation ? imageNumber(calibration.sector_validation.rms_q) : '未测',
     '留出 RMS 上限（1/Å）':imageNumber(calibration.max_holdout_rms_q),
     '训练点／留出点':calibration.train_count+'／'+calibration.holdout_count,
     '整环留出':calibration.holdout_rings?.length ? calibration.holdout_rings.join('、') : '按点留出',
     '标定距离（mm）':imageNumber(geometry?.distance_m*1000),
     '波长（Å）':imageNumber(geometry?.wavelength_angstrom)
   });
-  output.append(metrics,node('p','section-help',passed
+  output.append(metrics);
+  const sectors=calibration.sector_validation;
+  if (sectors) {
+    const checks=node('section','image-checks');
+    checks.append(node('strong','','留出误差与上限的比值'));
+    const rows = Object.entries(calibration.holdout_ring_rms_q || {}).map(([id,rms])=>['整环 '+id,rms]);
+    for (const region of sectors.sectors) {
+      rows.push([region.azimuth_deg.map(v=>Number(v.toFixed(3))+'°').join(' – ')+' · '+region.count+' 点',region.rms_q]);
+    }
+    for (const [label,rms] of rows) {
+      const line=node('div','image-check-line');
+      const bar=node('progress','');
+      bar.max=calibration.max_holdout_rms_q;
+      bar.value=rms;
+      bar.setAttribute('aria-label',label+' RMS');
+      line.classList.toggle('exceeds',rms>bar.max);
+      line.append(node('span','',label),bar,node('span','',imageNumber(rms,6)+' 1/Å'));
+      checks.append(line);
+    }
+    checks.append(node('small','', (sectors.basis==='panel_xy_deg'?'方位角从探测器列正向朝行正向计算':'方位角由初始几何计算并展开')+
+      '。扇区另留 '+sectors.count+' 点，与整环和拟合点互不重合。'));
+    output.append(checks);
+  }
+  output.append(node('p','section-help',passed
     ? '已采用这套几何。请核对叠环、留出误差以及标样与样品的采集条件，再积分。'
     : '检查束心初值、环序号和留出误差，可补选环点后重新标定。'));
 }
@@ -530,9 +565,18 @@ function renderIntegratedCurve(output, receipt) {
     ['实际覆盖 · '+axis.label]:imageNumber(rows[0][0])+'–'+imageNumber(rows.at(-1)[0]),
     '有效积分点':result.summary?.valid_bins ?? rows.length,
     '无覆盖或无效点':result.summary?.excluded_bins ?? '—',
-    '设置积分点数':result.settings?.npt ?? '—'
+    '设置积分点数':result.settings?.npt ?? '—',
+    '内部缺失点':result.summary?.internal_gap_bins ?? '未测'
   });
   section.append(metrics);
+  const scatter=result.summary?.sample_sector_scatter;
+  if (scatter) {
+    const note=Number.isFinite(scatter.median_cv) ?
+      '样品扣本底前，'+scatter.bins_compared+' 个积分点可比较至少两个扇区。扇区强度变异系数中位数 '+
+      imageNumber(scatter.median_cv*100,3)+'%，95 分位 '+imageNumber(scatter.p95_cv*100,3)+'%。该差异未计入泊松误差。' :
+      '可用扇区不足或方法不支持，未估算扇区强度差异。';
+    section.append(node('p','section-help',note));
+  }
   const stem = downloadStem(result.input_files?.image?.name)+'-'+current+'-'+axis.suffix;
   const actions = node('div','button-row image-curve-exports');
   actions.setAttribute('aria-label',role+'曲线导出');
@@ -543,7 +587,13 @@ function renderIntegratedCurve(output, receipt) {
       axis.header+',I,sigma_I\n'+rows.map(row=>row.join(',')).join('\n')+'\n','text/csv')),
     imageAction('下载 PNG',()=>downloadImagePlot(chart,stem+'.png'))
   );
-  if (available.includes('background')) {
+  const gaps=result.summary?.internal_gaps || [];
+  if (gaps.length) {
+    section.append(node('p','notice','缺口 · '+axis.label+'　'+gaps.slice(0,4).map(g=>
+      imageNumber(g.first_missing,4)+'–'+imageNumber(g.last_missing,4)+'（'+g.bins+' 点）').join('、')+
+      (gaps.length>4?' 等 '+gaps.length+' 段':'')+'。暂停归约，请选择连续测量区间重新积分。'));
+  }
+  if (available.includes('background') && !imageState().resultStale && !imageHasGaps(result)) {
     actions.append(imageAction(receipt.automaticProfile ? '用此结果计算 G(r)' : '将样品与本底送入归约',
       ()=>toReduction(receipt)));
   }
@@ -593,7 +643,7 @@ function drawImageResult() {
       Number.isInteger(result.summary?.masked_pixels) ? '排除 '+result.summary.masked_pixels+' px' : ''
     ];
     caption.append(node('span','',facts.filter(Boolean).join(' · ')),imageZoom);
-    if (result.calibration) caption.append(node('span','image-overlay-legend','绿色理论环 · 蓝色拟合点 · 黄色留出点 · 橙色手选点'));
+    if (result.calibration) caption.append(node('span','image-overlay-legend','绿色理论环 · 蓝色拟合点 · 黄色留出点 · 紫色留出扇区 · 橙色手选点'));
     if (state.previewStale && !imageCalibrationView) caption.append(node('span','image-overlay-legend','这是上次预览。重新预览后可在当前帧取点。'));
   }
   const latestIsApprovedCalibration = state.receipt?.operation === 'calibrate' &&
@@ -626,7 +676,20 @@ function drawImageResult() {
   renderImageRecord(output,receipt);
 }
 
+function imageHasGaps(result) {
+  if (result.summary?.reduction_ready === false || result.summary?.internal_gap_bins > 0) return true;
+  const rows=result.curves?.sample || [];
+  let step=Infinity,max=0;
+  for (let i=1;i<rows.length;i++) {
+    const dx=rows[i][0]-rows[i-1][0];
+    step=Math.min(step,dx);
+    max=Math.max(max,dx);
+  }
+  return step<=0 || max>1.5*step;
+}
+
 function integratedReductionWorkspace(receipt) {
+  if (imageHasGaps(receipt.result)) throw new Error('实测范围内部缺点，不能跨缺口归约。');
   const ws=newWorkspace('reduce');
   const cfg=receipt.config, res=receipt.result;
   for(const key of ['sample','background']) {
@@ -718,6 +781,8 @@ async function runMatchedImages(files,revision,onStep) {
   }
   state.fields = {
     calibrant:'CeO2', detector:'generic', wavelength_angstrom:0.2115,
+    prior_wavelength_angstrom:0.2115,
+    prior_distance_mm:profile.nominalDistance+10.5, distance_tolerance_mm:2,
     pixel1_mm:0.2, pixel2_mm:0.2, distance_mm:profile.nominalDistance+11,
     center_x_px:1011, center_y_px:1012, max_holdout_rms_q:0.025,
     orientation:3, npt:2000, unit:'q_inv_a', pixel_split:'bbox', solid_angle:true,
@@ -747,6 +812,10 @@ async function runMatchedImages(files,revision,onStep) {
   onStep?.('calibrate', 'done');
   onStep?.('integrate', 'active');
   const integrated = await runImage('integrate',profile);
+  if (integrated && imageHasGaps(integrated)) {
+    imageStatus('积分范围内部缺点，自动归约已暂停。');
+    return;
+  }
   if (integrated) {
     imageStatus('自动标定通过，已完成样品和本底积分。');
     onStep?.('integrate', 'done');
@@ -792,17 +861,24 @@ async function runImage(operation, profile = null) {
     if (geometrySource) Object.assign(state.receipt,{geometrySource,calibrationInputs});
     if (operation==='integrate') selectedImageCurve='sample';
     if(operation==='calibrate' && result.calibration?.status==='passed'){
+      state.geometryStale=false;
       state.geometry=result.geometry;state.geometryName='由 '+file.name+' 标定';
       state.poniText=result.poni_text || result.geometry?.poni_text;
       state.geometrySource='calibration';
       state.calibrationReceipt=state.receipt;
     }
+    if(operation==='calibrate' && result.calibration?.status!=='passed') state.geometryStale=true;
     drawImageResult();
     if(operation==='calibrate' && result.calibration?.status!=='passed'){
-      imageStatus('留出误差超过标定要求。本次标定需要复核'+(state.geometry?'，原有几何仍可查看或使用。':'，积分继续等待可用几何。'));
+      imageStatus((result.warnings?.[0]||'标定条件待复核。')+'请重新标定或载入经核对的独立几何。');
     }else imageStatus(({preview:'已生成帧预览。可在图上设置束心或补选环点。',calibrate:'标定通过。请检查叠环和留出误差。',integrate:'积分完成。可查看曲线覆盖和导出数据。'})[operation]);
     return result;
-  }catch(error){imageStatus('本次计算未完成。'+error.message);}
+  }catch(error){
+    if(operation==='calibrate')state.geometryStale=true;
+    state.resultStale=true;
+    drawImageResult();
+    imageStatus('本次计算未完成。'+error.message);
+  }
   finally{
     setBusy(false);
     panel.querySelector('aside').inert=false;
@@ -848,6 +924,7 @@ $('i-image').addEventListener('change',()=>{
 });
 $('i-calibrant-image').addEventListener('change',()=>{
   imageWorkspace().example = null;
+  if (imageGeometrySource(imageState())==='calibration') imageState().geometryStale=true;
   $('i-same').value = '';
   markImageInputsChanged(true);
   scheduleImageAnalysis();
@@ -888,6 +965,7 @@ $('i-geometry').addEventListener('change',async event=>{
     if (!looksValid) throw new Error('invalid geometry file');
     const state=imageState();
     state.geometry=value;
+    state.geometryStale=false;
     state.geometryName=file.name;
     state.geometrySource='file';
     state.poniText=jsonFile?null:text;

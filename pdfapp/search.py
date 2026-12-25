@@ -101,6 +101,14 @@ def _preview(data):
     return view[::max(1,(len(view)+1199)//1200),:2].tolist()
 
 def search(request):
+    import os
+    if os.environ.get("PAIRA_THEORY_DIR"):
+        from .theory import search_theory
+        return search_theory(request)
+    return _legacy_search(request)
+
+
+def _legacy_search(request):
     if not isinstance(request, dict):
         raise InputError("invalid_search", "请输入 G(r)、元素和拟合参数。")
     gr_text = request.get("gr_text")
